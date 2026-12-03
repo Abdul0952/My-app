@@ -115,7 +115,7 @@ public class Util {
     }
 
     public static String lang(Context c) {
-        return prefs(c).getString("lang", "ur");
+        return "en";
     }
 
     public static String t(Context c, String key) {
