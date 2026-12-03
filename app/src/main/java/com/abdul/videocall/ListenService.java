@@ -157,6 +157,7 @@ public class ListenService extends Service {
                     info(Util.t(this, "missed"), who);
                     markMissed(m.optString("room"));
                 }
+                MainActivity.remote("end:" + m.optString("room"));
             } else if ("busy".equals(t)) {
                 MainActivity.remote("busy");
                 String txt = m.optString("text", "");
