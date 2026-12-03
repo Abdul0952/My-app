@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+
+def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace 'com.abdul.videocall'
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.abdul.videocall"
+        minSdk 26
+        targetSdk 33
+        versionCode runNumber + 1
+        versionName "1." + runNumber
+    }
+    signingConfigs {
+        fixed {
+            storeFile file('videocall.keystore')
+            storePassword 'videocall123'
+            keyAlias 'videocall'
+            keyPassword 'videocall123'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.fixed
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
