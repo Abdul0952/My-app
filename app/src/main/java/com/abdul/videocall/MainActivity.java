@@ -7,7 +7,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.GradientDrawable;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
@@ -18,18 +17,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.view.Gravity;
-import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 import java.net.URLEncoder;
 import java.util.ArrayList;
@@ -39,9 +35,9 @@ public class MainActivity extends Activity {
     private static volatile MainActivity inst;
     private WebView web;
     private static final String HOME = "file:///android_asset/index.html";
-    private FrameLayout root;
-    private LinearLayout bar;
-    private TextView spk;
+    /** The call screen is served from a private https address so the call service can be embedded. */
+    private static final String ASSET_HOST = "appassets.androidplatform.net";
+    private static final String CALL = "https://" + ASSET_HOST + "/assets/call.html";
     private AudioManager am;
     private PowerManager.WakeLock prox;
     private boolean inCall = false, answered = false, curVideo = false, speakerOn = false;
@@ -54,7 +50,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         inst = this;
-        getWindow().setStatusBarColor(0xFF0A4B32);
+        getWindow().setStatusBarColor(0xFF0A5FD1);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
@@ -69,7 +65,23 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         s.setUserAgentString(s.getUserAgentString().replace("; wv", ""));
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (ASSET_HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/assets/")) {
+                    try {
+                        String path = u.getPath().substring(8);
+                        String mime = path.endsWith(".html") ? "text/html" : path.endsWith(".js") ? "application/javascript"
+                                : path.endsWith(".css") ? "text/css" : "application/octet-stream";
+                        return new WebResourceResponse(mime, "utf-8", getAssets().open(path));
+                    } catch (Exception e) {
+                        return null;
+                    }
+                }
+                return null;
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
@@ -78,12 +90,7 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "Android");
         am = getSystemService(AudioManager.class);
-        root = new FrameLayout(this);
-        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        bar = buildBar();
-        bar.setVisibility(View.GONE);
-        root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
-        setContentView(root);
+        setContentView(web);
         if (!Util.prefs(this).getString("number", "").isEmpty()) startListen();
         if (!handleCall(getIntent())) web.loadUrl(HOME);
     }
@@ -147,7 +154,7 @@ public class MainActivity extends Activity {
         boolean video = i.getBooleanExtra("video", true);
         if (i.getBooleanExtra("answer", false)) {
             sendAnswered(from, room);
-            startCall(from, room, video, true);
+            startCall(from, i.getStringExtra("name"), room, video, true);
         } else {
             try {
                 JSONObject o = new JSONObject();
@@ -193,30 +200,20 @@ public class MainActivity extends Activity {
         return n.isEmpty() ? Util.t(this, "guest") : n;
     }
 
-    private String jitsi(String room, boolean video) {
-        String n;
+    private String callUrl(String peer, String peerName, String room, boolean video, boolean out) {
         try {
-            n = URLEncoder.encode("\"" + myName().replace("\"", "") + "\"", "UTF-8").replace("+", "%20");
+            JSONObject o = new JSONObject();
+            o.put("server", Util.SERVER);
+            o.put("room", room);
+            o.put("video", video);
+            o.put("out", out);
+            o.put("peer", peer == null ? "" : peer);
+            o.put("name", peerName == null || peerName.isEmpty() ? (peer == null ? "" : peer) : peerName);
+            o.put("me", myName());
+            return CALL + "#" + URLEncoder.encode(o.toString(), "UTF-8").replace("+", "%20");
         } catch (Exception e) {
-            n = "%22User%22";
+            return HOME;
         }
-        String lang = "ar".equals(Util.lang(this)) ? "ar" : "en";
-        String tb = video
-                ? "%5B%22microphone%22%2C%22camera%22%2C%22toggle-camera%22%5D"
-                : "%5B%22microphone%22%2C%22camera%22%5D";
-        return "https://" + Util.SERVER + "/" + room
-                + "#config.prejoinConfig.enabled=false&config.prejoinPageEnabled=false"
-                + "&config.disableDeepLinking=true&config.enableClosePage=false"
-                + "&config.defaultLanguage=%22" + lang + "%22"
-                + "&config.startWithAudioMuted=false&config.startAudioMuted=99"
-                + "&config.startWithVideoMuted=" + (!video) + "&config.startVideoMuted=99"
-                + "&config.toolbarButtons=" + tb + "&config.toolbarConfig.alwaysVisible=true"
-                + "&config.disableReactions=true&config.hideConferenceSubject=true"
-                + "&config.disableInviteFunctions=true&config.notifications=%5B%5D"
-                + "&config.disableSelfViewSettings=true"
-                + "&interfaceConfig.SHOW_JITSI_WATERMARK=false&interfaceConfig.SHOW_WATERMARK_FOR_GUESTS=false"
-                + "&interfaceConfig.SHOW_BRAND_WATERMARK=false"
-                + "&userInfo.displayName=" + n;
     }
 
     class Bridge {
@@ -248,7 +245,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void call(String number, boolean video) {
+        public void call(String number, boolean video, String peerName) {
             final String room = Util.newRoom();
             try {
                 JSONObject o = new JSONObject();
@@ -261,15 +258,41 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
             }
             runOnUiThread(() -> {
-                startCall(number, room, video, false);
+                startCall(number, peerName, room, video, false);
                 startRing();
             });
         }
 
         @JavascriptInterface
-        public void join(String room, boolean video, String from) {
+        public void join(String room, boolean video, String from, String peerName) {
             sendAnswered(from, room);
-            runOnUiThread(() -> startCall(from, room, video, true));
+            runOnUiThread(() -> startCall(from, peerName, room, video, true));
+        }
+
+        /** Call screen: end button pressed. */
+        @JavascriptInterface
+        public void hangup() {
+            runOnUiThread(() -> endCall(true));
+        }
+
+        /** Call screen: the other person left the call. */
+        @JavascriptInterface
+        public void remoteLeft() {
+            runOnUiThread(() -> endCall(true));
+        }
+
+        /** Call screen: the other person is in the call, stop the ringing tone. */
+        @JavascriptInterface
+        public void connected() {
+            runOnUiThread(() -> {
+                stopRing();
+                answered = true;
+            });
+        }
+
+        @JavascriptInterface
+        public void speaker(boolean on) {
+            runOnUiThread(() -> setSpeaker(on));
         }
 
         @JavascriptInterface
@@ -345,55 +368,20 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------------- call screen (speaker / end buttons, audio routing) ----------------
+    // ---------------- calls: audio routing and ending ----------------
 
-    private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
-    }
-
-    private TextView circle(String text, int color) {
-        TextView tv = new TextView(this);
-        tv.setText(text);
-        tv.setTextSize(26);
-        tv.setGravity(Gravity.CENTER);
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(color);
-        tv.setBackground(g);
-        tv.setElevation(dp(6));
-        return tv;
-    }
-
-    private LinearLayout buildBar() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.HORIZONTAL);
-        l.setGravity(Gravity.CENTER_VERTICAL);
-        l.setPadding(dp(18), dp(56), dp(18), dp(10));
-        l.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        spk = circle("🔈", 0x88000000);
-        spk.setOnClickListener(v -> setSpeaker(!speakerOn));
-        l.addView(spk, new LinearLayout.LayoutParams(dp(60), dp(60)));
-        l.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView end = circle("📞", 0xFFE53935);
-        end.setRotation(135);
-        end.setOnClickListener(v -> endCall(true));
-        l.addView(end, new LinearLayout.LayoutParams(dp(60), dp(60)));
-        return l;
-    }
-
-    private void startCall(String peer, String room, boolean video, boolean isAnswered) {
+    private void startCall(String peer, String peerName, String room, boolean video, boolean isAnswered) {
         inCall = true;
         answered = isAnswered;
         curPeer = peer;
         curRoom = room;
         curVideo = video;
-        bar.setVisibility(View.VISIBLE);
         try {
             am.setMode(AudioManager.MODE_IN_COMMUNICATION);
         } catch (Exception ignored) {
         }
         setSpeaker(video); // video calls start on loudspeaker, voice calls on the earpiece (like WhatsApp)
-        web.loadUrl(jitsi(room, video));
+        web.loadUrl(callUrl(peer, peerName, room, video, !isAnswered));
     }
 
     private void setSpeaker(boolean on) {
@@ -413,8 +401,6 @@ public class MainActivity extends Activity {
             am.setSpeakerphoneOn(on);
         } catch (Exception ignored) {
         }
-        spk.setText(on ? "🔊" : "🔈");
-        ((GradientDrawable) spk.getBackground()).setColor(on ? 0xFF22C55E : 0x88000000);
         updateProximity();
     }
 
@@ -454,7 +440,6 @@ public class MainActivity extends Activity {
             am.setMode(AudioManager.MODE_NORMAL);
         } catch (Exception ignored) {
         }
-        bar.setVisibility(View.GONE);
         web.loadUrl(HOME);
     }
 

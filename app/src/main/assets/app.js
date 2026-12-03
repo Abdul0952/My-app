@@ -1,4 +1,4 @@
-// Video Call app screen logic: languages, contacts, chat, calls.
+// Video Call app screen logic: contacts, chat, calls (English).
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } },
@@ -19,68 +19,31 @@ const COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6'
 
 const T = {
   en: {
-    dir: 'ltr', welcome: 'Welcome', welcomeSub: 'Free video and voice calls with your loved ones',
+    dir: 'ltr', welcome: 'Welcome', welcomeSub: 'Free video and voice calls with your family and friends',
     name: 'Your name', namePh: 'Type your name', phone: 'Your mobile number', start: 'Get started',
     step1: 'Name & number', step2: 'Allow permissions', step3: 'Start calling',
     regNote: 'Your number is your ID. If asked about battery, tap Allow so calls ring even when the app is closed.',
     hello: 'Assalamu alaikum 👋', dial: 'Dial a number', video: 'Video', audio: 'Voice',
-    contacts: 'My contacts', newContact: 'New contact',
+    contacts: 'Contacts', newContact: 'New contact',
     empty: 'No contacts yet.<br>Tap "New contact" to save a name and number.',
-    invite: 'Send the app to friends', inviteNote: 'The person you call needs this app too, registered with their own number.',
-    cname: 'Name', cnamePh: 'e.g. Mom', number: 'Number', cancel: 'Back', save: 'Save',
+    invite: 'Invite friends', inviteNote: 'The person you call needs this app too, registered with their own number.',
+    cname: 'Name', cnamePh: 'e.g. Mom', number: 'Number', cancel: 'Cancel', save: 'Save',
     needName: 'Please type your name', needPhone: 'Please type the full mobile number', own: 'This is your own number',
     needBoth: 'Type a name and the full number', delQ: 'Delete {n}?',
-    vin: 'Incoming video call…', ain: 'Incoming voice call…', decline: 'Decline', answer: 'Answer',
-    replyMsg: 'Reply with a message', q1: "I'll call you back in a bit", q2: "I'm busy right now, please text me",
-    q3: "I'm in a meeting, I'll call later", q4: '✏️ Write your own…', typeMsg: 'Type a message',
+    vin: 'Incoming video call', ain: 'Incoming voice call', decline: 'Decline', answer: 'Accept',
+    cantTalk: "Can't talk now? Send a", quickMsg: 'quick message.',
+    q1: "Can't talk now, what's up?", q2: "I'll call you back in a bit", q3: 'In a meeting, text me?',
+    q4: "Can't pick up, is it urgent?", q5: '✏️ Write your own…', typeMsg: 'Type a message',
+    readyTitle: 'Ready to call?', confirmV: "You're about to start a video call with {n}. Go ahead?",
+    confirmA: "You're about to start a voice call with {n}. Go ahead?", notNow: 'Not now', yesCall: 'Yes, call',
     noMsgs: 'No messages yet. Say salaam! 👋', missedV: 'Missed video call', missedA: 'Missed voice call',
     inV: 'Incoming video call', inA: 'Incoming voice call', outV: 'Outgoing video call', outA: 'Outgoing voice call',
     you: 'You', writePrompt: 'Your message',
     share: '📞 Install the "Video Call" app and call me for free (video and voice).\nMy number: {p}\n\nDownload:\n{u}'
-  },
-  ar: {
-    dir: 'rtl', welcome: 'أهلاً وسهلاً', welcomeSub: 'مكالمات فيديو وصوت مجانية مع أحبائك',
-    name: 'اسمك', namePh: 'اكتب اسمك', phone: 'رقم جوالك', start: 'ابدأ',
-    step1: 'الاسم والرقم', step2: 'منح الأذونات', step3: 'ابدأ الاتصال',
-    regNote: 'رقمك هو هويتك في التطبيق. عند طلب إذن البطارية اضغط «سماح» حتى يرن الهاتف والتطبيق مغلق.',
-    hello: 'السلام عليكم 👋', dial: 'اتصل برقم', video: 'فيديو', audio: 'صوت',
-    contacts: 'جهات الاتصال', newContact: 'جهة اتصال جديدة',
-    empty: 'لا توجد جهات اتصال بعد.<br>اضغط «جهة اتصال جديدة» لحفظ اسم ورقم.',
-    invite: 'أرسل التطبيق للأصدقاء', inviteNote: 'يجب أن يكون التطبيق مثبتاً لدى من تتصل به ومسجلاً برقمه.',
-    cname: 'الاسم', cnamePh: 'مثلاً: أمي', number: 'الرقم', cancel: 'رجوع', save: 'حفظ',
-    needName: 'اكتب اسمك', needPhone: 'اكتب رقم الجوال كاملاً', own: 'هذا رقمك أنت',
-    needBoth: 'اكتب الاسم والرقم كاملاً', delQ: 'حذف {n}؟',
-    vin: 'مكالمة فيديو واردة…', ain: 'مكالمة صوتية واردة…', decline: 'رفض', answer: 'رد',
-    replyMsg: 'الرد برسالة', q1: 'سأتصل بك بعد قليل', q2: 'أنا مشغول الآن، راسلني',
-    q3: 'أنا في اجتماع، سأتصل لاحقاً', q4: '✏️ اكتب رسالتك…', typeMsg: 'اكتب رسالة',
-    noMsgs: 'لا توجد رسائل بعد. ألقِ السلام! 👋', missedV: 'مكالمة فيديو فائتة', missedA: 'مكالمة صوتية فائتة',
-    inV: 'مكالمة فيديو واردة', inA: 'مكالمة صوتية واردة', outV: 'مكالمة فيديو صادرة', outA: 'مكالمة صوتية صادرة',
-    you: 'أنت', writePrompt: 'رسالتك',
-    share: '📞 ثبّت تطبيق «مكالمة فيديو» واتصل بي مجاناً (فيديو وصوت).\nرقمي: {p}\n\nالتحميل:\n{u}'
-  },
-  ur: {
-    dir: 'rtl', welcome: 'خوش آمدید', welcomeSub: 'اپنوں سے مفت ویڈیو اور آڈیو کال کریں',
-    name: 'آپ کا نام', namePh: 'اپنا نام لکھیں', phone: 'آپ کا موبائل نمبر', start: 'شروع کریں',
-    step1: 'نام اور نمبر', step2: 'اجازتیں دیں', step3: 'کال کریں',
-    regNote: 'یہی نمبر آپ کی پہچان ہوگا۔ "بیٹری" کی اجازت مانگی جائے تو Allow دبائیں تاکہ ایپ بند ہونے پر بھی گھنٹی بجے۔',
-    hello: 'السلام علیکم 👋', dial: 'نمبر ملائیں', video: 'ویڈیو', audio: 'آڈیو',
-    contacts: 'میرے رابطے', newContact: 'نیا رابطہ',
-    empty: 'ابھی کوئی رابطہ نہیں۔<br>"نیا رابطہ" دبا کر نام اور نمبر محفوظ کریں۔',
-    invite: 'ایپ دوستوں کو بھیجیں', inviteNote: 'جسے کال کرنی ہے، اس کے فون میں بھی یہ ایپ ہو اور اس نے اپنے نمبر سے رجسٹر کیا ہو۔',
-    cname: 'نام', cnamePh: 'مثلاً امی جان', number: 'نمبر', cancel: 'واپس', save: 'محفوظ کریں',
-    needName: 'اپنا نام لکھیں', needPhone: 'پورا موبائل نمبر لکھیں', own: 'یہ آپ کا اپنا نمبر ہے',
-    needBoth: 'نام اور پورا نمبر لکھیں', delQ: '{n} کو ہٹا دیں؟',
-    vin: 'ویڈیو کال آ رہی ہے…', ain: 'آڈیو کال آ رہی ہے…', decline: 'مسترد', answer: 'اٹھائیں',
-    replyMsg: 'میسج سے جواب دیں', q1: 'تھوڑی دیر میں کال کرتا ہوں', q2: 'ابھی مصروف ہوں، میسج کر دیں',
-    q3: 'میٹنگ میں ہوں، بعد میں بات کرتا ہوں', q4: '✏️ اپنا میسج لکھیں…', typeMsg: 'میسج لکھیں',
-    noMsgs: 'ابھی کوئی میسج نہیں۔ سلام کریں! 👋', missedV: 'مسڈ ویڈیو کال', missedA: 'مسڈ آڈیو کال',
-    inV: 'آنے والی ویڈیو کال', inA: 'آنے والی آڈیو کال', outV: 'کی گئی ویڈیو کال', outA: 'کی گئی آڈیو کال',
-    you: 'آپ', writePrompt: 'اپنا میسج',
-    share: '📞 "ویڈیو کال" ایپ انسٹال کریں، پھر مجھے فری ویڈیو اور آڈیو کال کریں۔\nمیرا نمبر: {p}\n\nایپ یہاں سے ڈاؤن لوڈ کریں:\n{u}'
   }
 };
 
-let LANG = 'ur';
+let LANG = 'en';
 const tr = k => (T[LANG] && T[LANG][k]) || T.en[k] || k;
 const digits = s => (s || '').replace(/[^0-9]/g, '');
 const key = s => { const d = digits(s); return d.length > 9 ? d.slice(-9) : d; };
@@ -91,7 +54,7 @@ const profile = () => { try { return JSON.parse(A.profile()); } catch (e) { retu
 const time = ms => { const d = new Date(ms); return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
 
 function applyLang(l) {
-  LANG = T[l] ? l : 'ur';
+  LANG = 'en';
   A.setLang(LANG);
   store.set('lang', LANG);
   document.documentElement.lang = LANG;
@@ -127,8 +90,8 @@ function preview(k) {
   return m.sys ? tr(m.sys) : (m.me ? tr('you') + ': ' : '') + m.text;
 }
 
-const IC_V = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>';
-const IC_A = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
+const IC_V = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0a5fd1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>';
+const IC_A = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
 const IC_D = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b0bab5" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
 const EMPTY_SVG = '<svg width="90" height="70" viewBox="0 0 90 70" fill="none"><circle cx="32" cy="24" r="12" fill="#d7efe2"/><circle cx="60" cy="28" r="10" fill="#e5edff"/><path d="M12 62c3-12 11-18 20-18s17 6 20 18" fill="#d7efe2"/><path d="M44 62c2-9 8-14 16-14s14 5 16 14" fill="#e5edff"/></svg>';
 
@@ -157,15 +120,26 @@ function renderHome() {
   show('home');
 }
 
+const IC_BIG_V = '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#0a5fd1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>';
+const IC_BIG_A = '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#0a5fd1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/><path d="M15 2a7 7 0 0 1 7 7M15 6a3 3 0 0 1 3 3"/></svg>';
+let PENDING = null;
 function call(num, video) {
   const p = profile();
   if (key(num).length < 9) { $('derr').textContent = tr('needPhone'); return; }
   if (key(num) === key(p.number)) { $('derr').textContent = tr('own'); return; }
   $('derr').textContent = '';
-  const k = key(num);
-  ensureContact('', num);
-  pushChat(k, { sys: video ? 'outV' : 'outA', time: Date.now() });
-  A.call(digits(num), video);
+  const c = contacts().find(x => key(x.number) === key(num));
+  const name = c ? c.name : digits(num);
+  PENDING = { num: digits(num), video, name };
+  $('cfmic').innerHTML = video ? IC_BIG_V : IC_BIG_A;
+  $('cfmtext').textContent = tr(video ? 'confirmV' : 'confirmA').replace('{n}', name);
+  $('cfm').classList.remove('hide');
+}
+function placeCall() {
+  const o = PENDING; PENDING = null; $('cfm').classList.add('hide'); if (!o) return;
+  ensureContact('', o.num);
+  pushChat(key(o.num), { sys: o.video ? 'outV' : 'outA', time: Date.now() });
+  A.call(o.num, o.video, o.name);
 }
 
 // ---------- chat ----------
@@ -216,6 +190,8 @@ function incoming(o) {
   IN = o; $('inname').textContent = o.name || ''; $('inav').textContent = initial(o.name);
   $('inav').style.background = color(o.from || o.name);
   $('intype').textContent = o.video ? tr('vin') : tr('ain');
+  const c = contacts().find(x => key(x.number) === key(o.from || ''));
+  if (c) { $('inname').textContent = c.name; $('inav').textContent = initial(c.name); }
   $('qr').classList.add('hide');
   $('incoming').classList.remove('hide');
 }
@@ -233,6 +209,7 @@ function checkHash() {
 
 // Android back button: close chat / sheets first.
 window.goBack = function () {
+  if (!$('cfm').classList.contains('hide')) { $('cfm').classList.add('hide'); PENDING = null; return true; }
   if (!$('dlg').classList.contains('hide')) { $('dlg').classList.add('hide'); return true; }
   if (!$('qr').classList.contains('hide')) { $('qr').classList.add('hide'); return true; }
   if (OPEN) { closeChat(); return true; }
@@ -266,20 +243,22 @@ $('chback').onclick = closeChat;
 $('chv').onclick = () => { const c = contacts().find(x => key(x.number) === OPEN); if (c) call(c.number, true); };
 $('cha').onclick = () => { const c = contacts().find(x => key(x.number) === OPEN); if (c) call(c.number, false); };
 $('msend').onclick = sendText;
-$('inyes').onclick = () => { const o = IN; closeIncoming(); if (o) A.join(o.room, !!o.video, o.from || ''); };
+$('inyes').onclick = () => { const o = IN; closeIncoming(); if (o) A.join(o.room, !!o.video, o.from || '', $('inname').textContent || o.name || ''); };
+$('cfmno').onclick = () => { PENDING = null; $('cfm').classList.add('hide'); };
+$('cfmyes').onclick = placeCall;
+$('cfm').onclick = e => { if (e.target.id === 'cfm') { PENDING = null; $('cfm').classList.add('hide'); } };
 $('inno').onclick = () => declineWith('');
-$('inmsg').onclick = () => $('qr').classList.toggle('hide');
+$('inmsg').onclick = e => { e.preventDefault(); $('qr').classList.toggle('hide'); };
+$('incoming').addEventListener('click', e => { if (!e.target.closest('#qr') && !e.target.closest('#inmsg')) $('qr').classList.add('hide'); });
 document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
-  if (b.dataset.q === 'q4') { const t = prompt(tr('writePrompt')); if (t && t.trim()) declineWith(t.trim()); }
+  if (b.dataset.q === 'q5') { const t = prompt(tr('writePrompt')); if (t && t.trim()) declineWith(t.trim()); }
   else declineWith(tr(b.dataset.q));
 });
 window.addEventListener('hashchange', checkHash);
 
 (function init() {
   const p = profile();
-  let l = p.lang || store.get('lang', '');
-  if (!l) { const n = (navigator.language || '').slice(0, 2); l = n === 'ar' ? 'ar' : n === 'en' ? 'en' : 'ur'; }
-  applyLang(l);
+  applyLang('en');
   if (p.number) renderHome(); else show('reg');
   window.onInbox();
   setInterval(window.onInbox, 4000);
