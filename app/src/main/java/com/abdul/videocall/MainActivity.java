@@ -78,6 +78,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         inst = this;
+        installCrashReporter();
         getWindow().setStatusBarColor(0xFF1B1240);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 27) {
@@ -137,6 +138,45 @@ public class MainActivity extends Activity {
         setContentView(web);
         if (!Util.prefs(this).getString("number", "").isEmpty()) startListen();
         if (!handleCall(getIntent())) web.loadUrl(HOME);
+        showLastCrash();
+    }
+
+    // ---------------- crash report (so problems can be fixed without a PC) ----------------
+
+    private void installCrashReporter() {
+        final Thread.UncaughtExceptionHandler def = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                java.io.StringWriter sw = new java.io.StringWriter();
+                e.printStackTrace(new java.io.PrintWriter(sw));
+                String r = "v" + currentVersion() + " Android " + Build.VERSION.RELEASE + " " + Build.MODEL + "\n" + sw;
+                Util.prefs(this).edit().putString("crash", r.length() > 3000 ? r.substring(0, 3000) : r).commit();
+            } catch (Throwable ignored) {
+            }
+            if (def != null) def.uncaughtException(t, e);
+        });
+    }
+
+    private void showLastCrash() {
+        final String r = Util.prefs(this).getString("crash", "");
+        if (r.isEmpty()) return;
+        Util.prefs(this).edit().remove("crash").apply();
+        showError(r);
+    }
+
+    private void showError(final String r) {
+        try {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Q Call closed because of an error")
+                    .setMessage("Please take a screenshot of this and send it so it can be fixed:\n\n" + r)
+                    .setPositiveButton("Copy", (d, w) -> {
+                        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("error", r));
+                        Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show();
+                    })
+                    .setNegativeButton("Close", null)
+                    .show();
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
@@ -245,7 +285,10 @@ public class MainActivity extends Activity {
     }
 
     private void startListen() {
-        startForegroundService(new Intent(this, ListenService.class));
+        try {
+            startForegroundService(new Intent(this, ListenService.class));
+        } catch (Throwable ignored) {
+        }
     }
 
     private String myName() {
@@ -478,18 +521,30 @@ public class MainActivity extends Activity {
                     new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                         @Override
                         public void onResult(GetCredentialResponse r) {
-                            onGoogleCredential(r.getCredential());
+                            try {
+                                onGoogleCredential(r.getCredential());
+                            } catch (Throwable e) {
+                                googleFailed(e);
+                            }
                         }
 
                         @Override
                         public void onError(GetCredentialException e) {
-                            String m = e instanceof GetCredentialCancellationException ? "" : String.valueOf(e.getMessage());
+                            String m = e instanceof GetCredentialCancellationException ? "" : e.getClass().getSimpleName() + ": " + e.getMessage();
                             googleResult(null, null, null, m);
                         }
                     });
-        } catch (Exception e) {
-            googleResult(null, null, null, String.valueOf(e.getMessage()));
+        } catch (Throwable e) {
+            googleFailed(e);
         }
+    }
+
+    private void googleFailed(Throwable e) {
+        java.io.StringWriter sw = new java.io.StringWriter();
+        e.printStackTrace(new java.io.PrintWriter(sw));
+        String r = sw.toString();
+        showError(r.length() > 2500 ? r.substring(0, 2500) : r);
+        googleResult(null, null, null, String.valueOf(e));
     }
 
     private void onGoogleCredential(Credential c) {
@@ -501,14 +556,17 @@ public class MainActivity extends Activity {
                 String photo = g.getProfilePictureUri() != null ? g.getProfilePictureUri().toString() : "";
                 Util.prefs(this).edit().putString("number", email).putString("name", name).putString("photo", photo)
                         .putString("account", "google").putLong("since", 0).putString("lastId", "").apply();
-                startListen();
-                askBattery();
+                try {
+                    startListen();
+                } catch (Throwable ignored) {
+                }
                 googleResult(email, name, photo, null);
+                handler.postDelayed(this::askBattery, 1500);
                 return;
             }
             googleResult(null, null, null, "Unexpected sign-in result");
-        } catch (Exception e) {
-            googleResult(null, null, null, String.valueOf(e.getMessage()));
+        } catch (Throwable e) {
+            googleFailed(e);
         }
     }
 
