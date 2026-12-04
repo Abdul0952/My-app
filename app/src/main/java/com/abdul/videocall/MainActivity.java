@@ -99,6 +99,12 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         s.setUserAgentString(s.getUserAgentString().replace("; wv", ""));
+        // The call service runs inside a frame; it needs its cookies to keep the call on one server.
+        try {
+            android.webkit.CookieManager.getInstance().setAcceptCookie(true);
+            android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        } catch (Throwable ignored) {
+        }
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {

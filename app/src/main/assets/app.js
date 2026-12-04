@@ -277,14 +277,29 @@ window.onInbox = function () {
 let UPD = null;
 window.onUpdate = function (o) {
   UPD = o;
-  if (!o || !o.latest) { $('sUpdS').textContent = $('rUpdS').textContent = 'You have the latest version (v' + (A.version ? A.version() : '') + ')'; $('upd').classList.add('hide'); return; }
+  if (!o || !o.latest) { $('sUpdS').textContent = $('rUpdS').textContent = 'You have the latest version (v' + (A.version ? A.version() : '') + ')'; $('upd').classList.add('hide'); if ($('force')) $('force').classList.add('hide'); return; }
   $('rUpdS').textContent = 'New version v' + o.latest + ' — tap to install';
   $('updT').textContent = 'New version v' + o.latest + ' available';
   $('updS').textContent = 'Tap Update — it downloads and installs';
   $('sUpdS').textContent = 'v' + o.latest + ' is ready — tap to install';
   $('upd').classList.remove('hide');
+  forceUpdate(o.latest);
 };
-window.onUpdateProgress = function (t) { $('updS').textContent = t; $('sUpdS').textContent = t; $('rUpdS').textContent = t; };
+window.onUpdateProgress = function (t) { $('updS').textContent = t; $('sUpdS').textContent = t; $('rUpdS').textContent = t; if ($('fuS')) $('fuS').textContent = t; };
+// A newer version exists: the app can only be used after updating.
+function forceUpdate(v) {
+  let f = $('force');
+  if (!f) {
+    f = document.createElement('div'); f.id = 'force'; f.className = 'dim';
+    f.style.cssText = 'z-index:60;background:rgba(14,6,40,.92)';
+    f.innerHTML = `<div class="box"><div class="cic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div>
+      <h3>Update required</h3><p id="fuT"></p><button class="btn" id="fuB">Update now</button><p id="fuS" style="margin:12px 0 0;font-size:13px"></p></div>`;
+    document.body.appendChild(f);
+    $('fuB').onclick = () => { $('fuS').textContent = 'Starting download…'; doUpdate(); };
+  }
+  $('fuT').textContent = `A new version of Q Call (v${v}) is ready. Please update to keep using the app.`;
+  f.classList.remove('hide');
+}
 function doUpdate() { if (UPD && UPD.url) A.installUpdate(UPD.url); else { $('sUpdS').textContent = $('rUpdS').textContent = 'Checking…'; A.checkUpdate(); } }
 
 // ---------- profile (own name + photo) ----------
@@ -494,5 +509,6 @@ window.addEventListener('hashchange', checkHash);
   window.onInbox();
   setInterval(window.onInbox, 4000);
   checkHash();
-  if (A.checkUpdate) A.checkUpdate();
+  if (A.checkUpdate) { A.checkUpdate(); setInterval(() => A.checkUpdate(), 20 * 60000); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && A.checkUpdate && !(UPD && UPD.latest)) A.checkUpdate(); });
 })();
