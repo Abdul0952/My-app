@@ -18,6 +18,7 @@ import android.media.ToneGenerator;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
@@ -39,6 +40,16 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -59,6 +70,8 @@ public class MainActivity extends Activity {
     private static final String RELEASES = "https://api.github.com/repos/Abdul0952/My-app/releases/latest";
     private long downloadId = -1;
     private boolean installPending = false;
+    /** Web client ID from Google Cloud (project "Video call app"). Not a secret. */
+    private static final String GOOGLE_WEB_CLIENT = "32727657037-jomr64a2e7r4299rgpectkn7n7a6ufj9.apps.googleusercontent.com";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -238,6 +251,8 @@ public class MainActivity extends Activity {
                 o.put("name", Util.prefs(MainActivity.this).getString("name", ""));
                 o.put("number", Util.prefs(MainActivity.this).getString("number", ""));
                 o.put("lang", Util.prefs(MainActivity.this).getString("lang", ""));
+                o.put("photo", Util.prefs(MainActivity.this).getString("photo", ""));
+                o.put("account", Util.prefs(MainActivity.this).getString("account", ""));
                 return o.toString();
             } catch (Exception e) {
                 return "{}";
@@ -307,6 +322,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void speaker(boolean on) {
             runOnUiThread(() -> setSpeaker(on));
+        }
+
+        /** Opens Google's account picker; the result goes to window.onGoogle(). */
+        @JavascriptInterface
+        public void googleSignIn() {
+            runOnUiThread(MainActivity.this::googleSignIn);
         }
 
         @JavascriptInterface
@@ -389,6 +410,66 @@ public class MainActivity extends Activity {
                 i.setData(Uri.parse("package:" + getPackageName()));
                 startActivity(i);
             }
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ---------------- Google sign-in ----------------
+
+    private void googleSignIn() {
+        try {
+            GetSignInWithGoogleOption opt = new GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT).build();
+            GetCredentialRequest req = new GetCredentialRequest.Builder().addCredentialOption(opt).build();
+            CredentialManager.create(this).getCredentialAsync(this, req, new CancellationSignal(), handler::post,
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(GetCredentialResponse r) {
+                            onGoogleCredential(r.getCredential());
+                        }
+
+                        @Override
+                        public void onError(GetCredentialException e) {
+                            String m = e instanceof GetCredentialCancellationException ? "" : String.valueOf(e.getMessage());
+                            googleResult(null, null, null, m);
+                        }
+                    });
+        } catch (Exception e) {
+            googleResult(null, null, null, String.valueOf(e.getMessage()));
+        }
+    }
+
+    private void onGoogleCredential(Credential c) {
+        try {
+            if (c instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                GoogleIdTokenCredential g = GoogleIdTokenCredential.Companion.createFrom(c.getData());
+                String email = Util.norm(g.getId());
+                String name = g.getDisplayName() != null ? g.getDisplayName() : email.substring(0, email.indexOf('@'));
+                String photo = g.getProfilePictureUri() != null ? g.getProfilePictureUri().toString() : "";
+                Util.prefs(this).edit().putString("number", email).putString("name", name).putString("photo", photo)
+                        .putString("account", "google").putLong("since", 0).putString("lastId", "").apply();
+                startListen();
+                askBattery();
+                googleResult(email, name, photo, null);
+                return;
+            }
+            googleResult(null, null, null, "Unexpected sign-in result");
+        } catch (Exception e) {
+            googleResult(null, null, null, String.valueOf(e.getMessage()));
+        }
+    }
+
+    private void googleResult(String email, String name, String photo, String error) {
+        try {
+            JSONObject o = new JSONObject();
+            if (error == null) {
+                o.put("ok", true);
+                o.put("email", email);
+                o.put("name", name);
+                o.put("photo", photo);
+            } else {
+                o.put("error", error);
+            }
+            js("window.onGoogle&&onGoogle(" + o + ")");
         } catch (Exception ignored) {
         }
     }

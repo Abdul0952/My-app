@@ -25,9 +25,10 @@ public class Util {
         return c.getSharedPreferences("vc", Context.MODE_PRIVATE);
     }
 
-    /** Identity = last 9 digits of the phone number, so 0300..., +92300... and 92300... all match. */
-    public static String norm(String number) {
-        String d = number == null ? "" : number.replaceAll("[^0-9]", "");
+    /** Identity = the Google (Gmail) address in lower case. Old phone-number ids: last 9 digits. */
+    public static String norm(String id) {
+        if (id != null && id.contains("@")) return id.trim().toLowerCase();
+        String d = id == null ? "" : id.replaceAll("[^0-9]", "");
         return d.length() > 9 ? d.substring(d.length() - 9) : d;
     }
 
