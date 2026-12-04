@@ -2,9 +2,14 @@ package com.abdul.videocall;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.database.Cursor;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioDeviceInfo;
@@ -13,6 +18,7 @@ import android.media.ToneGenerator;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -27,8 +33,13 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
@@ -45,12 +56,15 @@ public class MainActivity extends Activity {
     private ToneGenerator tone;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ringTimeout = this::stopRing;
+    private static final String RELEASES = "https://api.github.com/repos/Abdul0952/My-app/releases/latest";
+    private long downloadId = -1;
+    private boolean installPending = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         inst = this;
-        getWindow().setStatusBarColor(0xFF0A5FD1);
+        getWindow().setStatusBarColor(0xFF1B1240);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
@@ -296,6 +310,28 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String version() {
+            return currentVersion();
+        }
+
+        /** Looks for a newer release on GitHub and tells the page (window.onUpdate). */
+        @JavascriptInterface
+        public void checkUpdate() {
+            MainActivity.this.checkUpdate();
+        }
+
+        /** Downloads the new APK and opens Android's install screen when it is ready. */
+        @JavascriptInterface
+        public void installUpdate(String url) {
+            runOnUiThread(() -> startDownload(url));
+        }
+
+        @JavascriptInterface
+        public void battery() {
+            runOnUiThread(MainActivity.this::askBattery);
+        }
+
+        @JavascriptInterface
         public void decline(String from, String room, String text) {
             getSystemService(NotificationManager.class).cancel(ListenService.ID_CALL);
             ListenService.sendBusy(MainActivity.this, from, room, text);
@@ -355,6 +391,148 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) {
         }
+    }
+
+    // ---------------- in-app update ----------------
+
+    private String currentVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "1.0";
+        }
+    }
+
+    /** "1.12" -> 12 ; "v1.12" -> 12 */
+    private static int build(String v) {
+        try {
+            String s = v.replaceAll("[^0-9.]", "");
+            return Integer.parseInt(s.substring(s.lastIndexOf('.') + 1));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void js(String code) {
+        runOnUiThread(() -> {
+            String u = web.getUrl();
+            if (u != null && u.startsWith(HOME)) web.evaluateJavascript(code, null);
+        });
+    }
+
+    private void checkUpdate() {
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(RELEASES).openConnection();
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setRequestProperty("User-Agent", "VideoCall-app");
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(15000);
+                StringBuilder sb = new StringBuilder();
+                BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()));
+                String line;
+                while ((line = r.readLine()) != null) sb.append(line);
+                r.close();
+                JSONObject rel = new JSONObject(sb.toString());
+                String tag = rel.optString("tag_name");
+                String url = null;
+                JSONArray as = rel.optJSONArray("assets");
+                for (int i = 0; as != null && i < as.length(); i++) {
+                    JSONObject a = as.getJSONObject(i);
+                    if (a.optString("name").endsWith(".apk")) url = a.optString("browser_download_url");
+                }
+                JSONObject o = new JSONObject();
+                if (url != null && build(tag) > build(currentVersion())) {
+                    o.put("latest", tag.replaceFirst("^v", ""));
+                    o.put("url", url);
+                }
+                js("window.onUpdate&&onUpdate(" + o + ")");
+            } catch (Exception e) {
+                js("window.onUpdate&&onUpdate({})");
+            }
+        }).start();
+    }
+
+    private final BroadcastReceiver downloadDone = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context ctx, Intent i) {
+            if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -2) == downloadId) installDownloaded();
+        }
+    };
+
+    private void startDownload(String url) {
+        try {
+            DownloadManager dm = getSystemService(DownloadManager.class);
+            DownloadManager.Request rq = new DownloadManager.Request(Uri.parse(url))
+                    .setTitle(getString(R.string.app_name) + " update")
+                    .setMimeType("application/vnd.android.package-archive")
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                    .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "VideoCall-update-" + System.currentTimeMillis() + ".apk");
+            downloadId = dm.enqueue(rq);
+            try {
+                unregisterReceiver(downloadDone);
+            } catch (Exception ignored) {
+            }
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(downloadDone, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED);
+            else registerReceiver(downloadDone, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
+            js("window.onUpdateProgress&&onUpdateProgress('Downloading… 0%')");
+            handler.postDelayed(progress, 700);
+        } catch (Exception e) {
+            Toast.makeText(this, "Download failed, try again", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private final Runnable progress = new Runnable() {
+        @Override
+        public void run() {
+            if (downloadId < 0) return;
+            try (Cursor cur = getSystemService(DownloadManager.class).query(new DownloadManager.Query().setFilterById(downloadId))) {
+                if (cur != null && cur.moveToFirst()) {
+                    int st = cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    long done = cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                    long total = cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                    if (st == DownloadManager.STATUS_FAILED) {
+                        js("window.onUpdateProgress&&onUpdateProgress('Download failed — tap Update to retry')");
+                        return;
+                    }
+                    if (st != DownloadManager.STATUS_SUCCESSFUL) {
+                        int pc = total > 0 ? (int) (done * 100 / total) : 0;
+                        js("window.onUpdateProgress&&onUpdateProgress('Downloading… " + pc + "%')");
+                        handler.postDelayed(this, 700);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    };
+
+    private void installDownloaded() {
+        if (downloadId < 0) return;
+        // Android asks once: "Allow this app to install updates?"
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            installPending = true;
+            Toast.makeText(this, "Allow \"Install unknown apps\" for Video Call, then come back", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        installPending = false;
+        try {
+            Uri apk = getSystemService(DownloadManager.class).getUriForDownloadedFile(downloadId);
+            if (apk == null) return;
+            js("window.onUpdateProgress&&onUpdateProgress('Ready — tap Install')");
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(apk, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not open the installer", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (installPending && getPackageManager().canRequestPackageInstalls()) installDownloaded();
     }
 
     @Override
@@ -448,6 +626,10 @@ public class MainActivity extends Activity {
         if (inCall) endCall(true);
         stopRing();
         if (inst == this) inst = null;
+        try {
+            unregisterReceiver(downloadDone);
+        } catch (Exception ignored) {
+        }
         if (web != null) web.destroy();
         super.onDestroy();
     }
