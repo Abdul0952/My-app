@@ -27,6 +27,8 @@ const isMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((s || '').trim());
 const ident = s => (s || '').includes('@') ? s.trim().toLowerCase() : digits(s);
 const key = s => { if ((s || '').includes('@')) return s.trim().toLowerCase(); const d = digits(s); return d.length > 9 ? d.slice(-9) : d; };
 const valid = s => isMail(s) || digits(s).length >= 9;
+const isGuest = () => !!store.get('guest', 0);
+const showId = n => (n || '').includes('@') ? n : digits(n).replace(/(\d{3})(?=\d)/g, '$1 ');
 const color = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 const initial = s => ((s || '?').trim().charAt(0) || '?').toUpperCase();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -89,7 +91,7 @@ function renderAll() { renderHeader(); renderChats(); renderCalls(); renderSetti
 
 function renderHeader() {
   const p = profile();
-  $('mename').textContent = p.name || ''; $('menum').textContent = p.number || ''; setAv($('meav'), p.name, myPhoto());
+  $('mename').textContent = p.name || ''; $('menum').textContent = (isGuest() ? 'Guest ID: ' : '') + showId(p.number); setAv($('meav'), p.name, myPhoto());
 }
 
 function preview(k) {
@@ -152,9 +154,10 @@ function renderBadges() {
 
 function renderSettings() {
   const p = profile();
-  $('pname').textContent = p.name || ''; $('pnum').textContent = p.number || ''; setAv($('pav'), p.name, myPhoto());
-  $('sAcc').textContent = p.number || '';
-  $('ver').textContent = 'Video Call v' + (A.version ? A.version() : '');
+  $('pname').textContent = p.name || ''; $('pnum').textContent = (isGuest() ? 'Guest ID: ' : '') + showId(p.number); setAv($('pav'), p.name, myPhoto());
+  $('sAcc').textContent = isGuest() ? 'You are using a guest account' : (p.number || '');
+  $('sSwT').textContent = isGuest() ? 'Sign in with Google' : 'Switch Google account';
+  $('ver').textContent = 'Q Call v' + (A.version ? A.version() : '');
 }
 
 function delContact(k) {
@@ -167,7 +170,7 @@ let PENDING = null;
 function call(num, video) {
   const p = profile();
   $('derr').textContent = '';
-  if (!valid(num)) { $('derr').textContent = 'Type the full Gmail address, e.g. name@gmail.com'; return; }
+  if (!valid(num)) { $('derr').textContent = 'Type a Gmail address or a 9-digit Guest ID'; return; }
   if (key(num) === key(p.number)) { $('derr').textContent = 'This is your own account'; return; }
   const c = findC(key(num)); const name = c ? c.name : ident(num);
   PENDING = { num: ident(num), video, name };
@@ -237,14 +240,15 @@ window.onInbox = function () {
 let UPD = null;
 window.onUpdate = function (o) {
   UPD = o;
-  if (!o || !o.latest) { $('sUpdS').textContent = 'You have the latest version'; $('upd').classList.add('hide'); return; }
+  if (!o || !o.latest) { $('sUpdS').textContent = $('rUpdS').textContent = 'You have the latest version (v' + (A.version ? A.version() : '') + ')'; $('upd').classList.add('hide'); return; }
+  $('rUpdS').textContent = 'New version v' + o.latest + ' — tap to install';
   $('updT').textContent = 'New version v' + o.latest + ' available';
   $('updS').textContent = 'Tap Update — it downloads and installs';
   $('sUpdS').textContent = 'v' + o.latest + ' is ready — tap to install';
   $('upd').classList.remove('hide');
 };
-window.onUpdateProgress = function (t) { $('updS').textContent = t; $('sUpdS').textContent = t; };
-function doUpdate() { if (UPD && UPD.url) A.installUpdate(UPD.url); else { $('sUpdS').textContent = 'Checking…'; A.checkUpdate(); } }
+window.onUpdateProgress = function (t) { $('updS').textContent = t; $('sUpdS').textContent = t; $('rUpdS').textContent = t; };
+function doUpdate() { if (UPD && UPD.url) A.installUpdate(UPD.url); else { $('sUpdS').textContent = $('rUpdS').textContent = 'Checking…'; A.checkUpdate(); } }
 
 // ---------- profile (own name + photo) ----------
 function openProfile(first) {
@@ -377,13 +381,13 @@ window.goBack = function () {
 
 // ---------- wiring ----------
 function openNewContact(num) { $('cname').value = ''; $('cnum').value = num || ''; $('cerr').textContent = ''; $('dlg').classList.remove('hide'); }
-function share() { const p = profile(); A.share(`📞 Install the "Video Call" app and call me for free (video and voice).\nSign in with Google, then add me: ${p.number || ''}\n\nDownload:\n${APK}`); }
+function share() { const p = profile(); A.share(`📞 Install the "Q Call" app and call me for free (video and voice).\nThen add me: ${showId(p.number)}\n\nDownload:\n${APK}`); }
 
 $('gbtn').onclick = () => { $('rerr').textContent = ''; $('gbtn').querySelector('span').textContent = 'Opening Google…'; A.googleSignIn(); };
 // Result of the Google account picker.
 window.onGoogle = function (o) {
   $('gbtn').querySelector('span').textContent = 'Continue with Google';
-  if (o && o.ok) { openProfile(true); return; }
+  if (o && o.ok) { store.set('guest', 0); openProfile(true); return; }
   if (o && o.error) $('rerr').textContent = 'Sign-in did not work: ' + o.error;
 };
 $('q').oninput = renderChats;
@@ -397,13 +401,20 @@ $('ccancel').onclick = () => $('dlg').classList.add('hide');
 $('dlg').onclick = e => { if (e.target.id === 'dlg') $('dlg').classList.add('hide'); };
 $('csave').onclick = () => {
   const n = $('cname').value.trim(), m = ident($('cnum').value);
-  if (!n || !valid(m)) { $('cerr').textContent = 'Type a name and a full Gmail address'; return; }
+  if (!n || !valid(m)) { $('cerr').textContent = 'Type a name and a Gmail address or Guest ID'; return; }
   const L = contacts().filter(c => key(c.number) !== key(m));
   L.unshift({ name: n, number: m, last: Date.now() }); saveContacts(L);
   $('dlg').classList.add('hide'); $('q').value = ''; renderAll();
 };
 $('share').onclick = share; $('sInvite').onclick = share;
-$('updB').onclick = doUpdate; $('sUpd').onclick = doUpdate;
+$('updB').onclick = doUpdate; $('sUpd').onclick = doUpdate; $('rUpd').onclick = doUpdate;
+// Guest: no Google account, gets a random 9-digit Guest ID that friends can call.
+$('guestbtn').onclick = () => {
+  const p = profile();
+  let id = (isGuest() && digits(p.number).length >= 9) ? digits(p.number) : String(100000000 + Math.floor(Math.random() * 900000000));
+  store.set('guest', 1); A.register(p.account === 'google' ? '' : (p.name || ''), id);
+  openProfile(true);
+};
 $('sBat').onclick = () => A.battery && A.battery();
 $('sSwitch').onclick = () => { $('main').classList.add('hide'); $('reg').classList.remove('hide'); };
 $('chback').onclick = closeChat;
@@ -431,7 +442,7 @@ window.addEventListener('hashchange', checkHash);
 (function init() {
   A.setLang('en');
   const p = profile();
-  if (p.number && p.account === 'google') { if (store.get('profileDone', 0)) showMain(); else openProfile(true); } else $('reg').classList.remove('hide');
+  if (p.number && (p.account === 'google' || isGuest())) { if (store.get('profileDone', 0)) showMain(); else openProfile(true); } else $('reg').classList.remove('hide');
   window.onInbox();
   setInterval(window.onInbox, 4000);
   checkHash();
