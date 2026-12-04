@@ -61,7 +61,12 @@ public class MainActivity extends Activity {
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String CALL = "https://" + ASSET_HOST + "/assets/call.html";
     private AudioManager am;
-    private PowerManager.WakeLock prox;
+    private PowerManager.WakeLock prox, voiceProx;
+    private static final StringBuilder LOG = new StringBuilder();
+    private android.media.MediaPlayer vp;
+    private String vpSrc;
+    private boolean vpEar = false;
+    private android.hardware.SensorEventListener vpSensor;
     private boolean inCall = false, answered = false, curVideo = false, speakerOn = false;
     private String curPeer = null, curRoom = null;
     private ToneGenerator tone;
@@ -115,6 +120,18 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> request.grant(request.getResources()));
+            }
+
+            @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+                synchronized (LOG) {
+                    LOG.append(m.messageLevel().name().charAt(0)).append(": ").append(m.message());
+                    String src = m.sourceId();
+                    if (src != null && !src.isEmpty()) LOG.append(" [").append(src.substring(src.lastIndexOf('/') + 1)).append(':').append(m.lineNumber()).append(']');
+                    LOG.append('\n');
+                    if (LOG.length() > 6000) LOG.delete(0, LOG.length() - 6000);
+                }
+                return true;
             }
 
             @Override
@@ -433,21 +450,53 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void sendMsg(String to, String text) {
+        public void sendMsg(String to, String text, String id) {
             try {
                 JSONObject o = new JSONObject();
                 o.put("t", "msg");
                 o.put("from", Util.prefs(MainActivity.this).getString("number", ""));
                 o.put("name", myName());
                 o.put("text", text);
+                o.put("id", id);
+                Util.send(to, o, () -> tick(to, id));
+            } catch (Exception ignored) {
+            }
+        }
+
+        /** Tells the other phone that I opened the chat (blue ticks). */
+        @JavascriptInterface
+        public void markRead(String to) {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("t", "read");
+                o.put("from", Util.prefs(MainActivity.this).getString("number", ""));
                 Util.send(to, o);
             } catch (Exception ignored) {
             }
         }
 
+        /** Plays a voice message; holding the phone to the ear switches to the earpiece. */
+        @JavascriptInterface
+        public void playVoice(String src) {
+            runOnUiThread(() -> MainActivity.this.playVoice(src));
+        }
+
+        @JavascriptInterface
+        public void stopVoice() {
+            runOnUiThread(() -> MainActivity.this.stopVoice());
+        }
+
+        /** Recent messages from the call service, to find out why a call does not connect. */
+        @JavascriptInterface
+        public String logs() {
+            synchronized (LOG) {
+                return LOG.toString();
+            }
+        }
+
         /** Saves a recorded voice message, sends it encrypted, and returns the local file for playback. */
         @JavascriptInterface
-        public String sendVoice(String to, String base64, long durMs) {
+        public String sendVoice(String to, String base64, long durMs, String id) {
             try {
                 byte[] audio = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
                 java.io.File dir = new java.io.File(getFilesDir(), "voice");
@@ -461,7 +510,8 @@ public class MainActivity extends Activity {
                 o.put("from", Util.prefs(MainActivity.this).getString("number", ""));
                 o.put("name", myName());
                 o.put("dur", durMs);
-                Util.sendVoice(to, o, audio);
+                o.put("id", id);
+                Util.sendVoice(to, o, audio, () -> tick(to, id));
                 return "file://" + f.getAbsolutePath();
             } catch (Exception e) {
                 return "";
@@ -754,9 +804,150 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------------- message ticks ----------------
+
+    private void tick(String to, String id) {
+        js("window.onTick&&onTick(" + JSONObject.quote(to) + "," + JSONObject.quote(id) + ",1)");
+    }
+
+    // ---------------- voice message playback (speaker, or earpiece when held to the ear) ----------------
+
+    private void playVoice(String src) {
+        boolean same = src.equals(vpSrc) && vp != null;
+        stopVoice();
+        if (same) return; // second tap = stop
+        vpSrc = src;
+        if (!startVp(0, false)) return;
+        try {
+            android.hardware.SensorManager sm = getSystemService(android.hardware.SensorManager.class);
+            final android.hardware.Sensor ps = sm.getDefaultSensor(android.hardware.Sensor.TYPE_PROXIMITY);
+            if (ps != null) {
+                vpSensor = new android.hardware.SensorEventListener() {
+                    @Override
+                    public void onSensorChanged(android.hardware.SensorEvent e) {
+                        boolean near = e.values[0] < Math.min(5f, ps.getMaximumRange());
+                        if (vp != null && near != vpEar) {
+                            int pos = 0;
+                            try {
+                                pos = vp.getCurrentPosition();
+                            } catch (Exception ignored) {
+                            }
+                            startVp(pos, near);
+                        }
+                    }
+
+                    @Override
+                    public void onAccuracyChanged(android.hardware.Sensor s, int a) {
+                    }
+                };
+                sm.registerListener(vpSensor, ps, android.hardware.SensorManager.SENSOR_DELAY_NORMAL);
+            }
+        } catch (Exception ignored) {
+        }
+        handler.post(vpProgress);
+    }
+
+    private boolean startVp(int pos, boolean ear) {
+        try {
+            if (vp != null) {
+                try {
+                    vp.release();
+                } catch (Exception ignored) {
+                }
+                vp = null;
+            }
+            vpEar = ear;
+            if (ear) {
+                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                if (Build.VERSION.SDK_INT >= 31) {
+                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices())
+                        if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) am.setCommunicationDevice(d);
+                }
+                am.setSpeakerphoneOn(false);
+                try {
+                    if (voiceProx == null)
+                        voiceProx = getSystemService(PowerManager.class).newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "qcall:voice");
+                    if (!voiceProx.isHeld()) voiceProx.acquire(10 * 60 * 1000L);
+                } catch (Exception ignored) {
+                }
+            } else {
+                restoreAudioAfterVoice();
+            }
+            android.media.MediaPlayer m = new android.media.MediaPlayer();
+            m.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                    .setUsage(ear ? android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION : android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            m.setDataSource(vpSrc.startsWith("file://") ? vpSrc.substring(7) : vpSrc);
+            m.prepare();
+            if (pos > 0) m.seekTo(pos);
+            m.setOnCompletionListener(x -> stopVoice());
+            m.start();
+            vp = m;
+            return true;
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not play this voice message", Toast.LENGTH_SHORT).show();
+            stopVoice();
+            return false;
+        }
+    }
+
+    private final Runnable vpProgress = new Runnable() {
+        @Override
+        public void run() {
+            if (vp == null) return;
+            try {
+                js("window.onVoice&&onVoice(" + JSONObject.quote(vpSrc) + ",'play'," + vp.getCurrentPosition() + "," + vp.getDuration() + ")");
+            } catch (Exception ignored) {
+            }
+            handler.postDelayed(this, 250);
+        }
+    };
+
+    private void restoreAudioAfterVoice() {
+        try {
+            if (voiceProx != null && voiceProx.isHeld()) voiceProx.release();
+        } catch (Exception ignored) {
+        }
+        if (inCall) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice();
+            am.setSpeakerphoneOn(false);
+            am.setMode(AudioManager.MODE_NORMAL);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void stopVoice() {
+        handler.removeCallbacks(vpProgress);
+        String src = vpSrc;
+        vpSrc = null;
+        if (vpSensor != null) {
+            try {
+                getSystemService(android.hardware.SensorManager.class).unregisterListener(vpSensor);
+            } catch (Exception ignored) {
+            }
+            vpSensor = null;
+        }
+        if (vp != null) {
+            try {
+                vp.release();
+            } catch (Exception ignored) {
+            }
+            vp = null;
+        }
+        boolean wasEar = vpEar;
+        vpEar = false;
+        if (wasEar || (voiceProx != null && voiceProx.isHeld())) restoreAudioAfterVoice();
+        if (src != null) js("window.onVoice&&onVoice(" + JSONObject.quote(src) + ",'stop',0,0)");
+    }
+
     // ---------------- calls: audio routing and ending ----------------
 
     private void startCall(String peer, String peerName, String room, boolean video, boolean isAnswered) {
+        stopVoice();
+        synchronized (LOG) {
+            LOG.setLength(0);
+        }
         inCall = true;
         answered = isAnswered;
         curPeer = peer;
@@ -831,6 +1022,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        stopVoice();
         if (inCall) endCall(true);
         stopRing();
         if (inst == this) inst = null;

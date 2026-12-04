@@ -97,6 +97,10 @@ public class Util {
 
     /** Sends an encrypted voice message: the audio is an attachment, the details travel in the message text. */
     public static void sendVoice(final String code, final JSONObject meta, final byte[] audio) {
+        sendVoice(code, meta, audio, null);
+    }
+
+    public static void sendVoice(final String code, final JSONObject meta, final byte[] audio, final Runnable onSent) {
         new Thread(() -> {
             try {
                 byte[] body = encryptBytes(code, audio);
@@ -111,8 +115,9 @@ public class Util {
                 OutputStream os = con.getOutputStream();
                 os.write(body);
                 os.close();
-                con.getResponseCode();
+                int rc = con.getResponseCode();
                 con.disconnect();
+                if (rc / 100 == 2 && onSent != null) onSent.run();
             } catch (Exception ignored) {
             }
         }).start();
@@ -120,6 +125,11 @@ public class Util {
 
     /** Sends an encrypted message to the phone registered with this number. */
     public static void send(final String code, final JSONObject msg) {
+        send(code, msg, null);
+    }
+
+    /** onSent runs (on a background thread) once the message server accepted the message. */
+    public static void send(final String code, final JSONObject msg, final Runnable onSent) {
         new Thread(() -> {
             try {
                 String body = encrypt(code, msg.toString());
@@ -132,8 +142,9 @@ public class Util {
                 OutputStream os = con.getOutputStream();
                 os.write(body.getBytes(StandardCharsets.UTF_8));
                 os.close();
-                con.getResponseCode();
+                int rc = con.getResponseCode();
                 con.disconnect();
+                if (rc / 100 == 2 && onSent != null) onSent.run();
             } catch (Exception ignored) {
             }
         }).start();

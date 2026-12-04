@@ -144,8 +144,15 @@ public class ListenService extends Service {
             long age = System.currentTimeMillis() / 1000 - evTime;
             JSONObject m = new JSONObject(Util.decrypt(myNumber, ev.optString("message", "")));
             String t = m.optString("t");
+            // Delivery (✓✓) and read (blue ✓✓) receipts for messages I sent.
+            if ("ack".equals(t) || "read".equals(t)) {
+                remember(m, t);
+                MainActivity.remote("inbox");
+                return;
+            }
             if ("msg".equals(t)) {
                 m.put("time", evTime * 1000);
+                ack(myNumber, m);
                 remember(m, "msg");
                 info(CH_MSG, m.optString("name", Util.t(this, "someone")), m.optString("text"));
                 MainActivity.remote("inbox");
@@ -163,6 +170,7 @@ public class ListenService extends Service {
                 fo.close();
                 m.put("time", evTime * 1000);
                 m.put("file", "file://" + f.getAbsolutePath());
+                ack(myNumber, m);
                 remember(m, "voice");
                 info(CH_MSG, m.optString("name", Util.t(this, "someone")), "🎤 Voice message");
                 MainActivity.remote("inbox");
@@ -196,6 +204,20 @@ public class ListenService extends Service {
         }
     }
 
+    /** Tells the sender that the message arrived on this phone (second tick). */
+    private void ack(String myNumber, JSONObject m) {
+        try {
+            String id = m.optString("id", ""), from = m.optString("from", "");
+            if (id.isEmpty() || from.isEmpty()) return;
+            JSONObject o = new JSONObject();
+            o.put("t", "ack");
+            o.put("id", id);
+            o.put("from", myNumber);
+            Util.send(from, o);
+        } catch (Exception ignored) {
+        }
+    }
+
     /** Keeps the last calls so the app can show history and add new callers to contacts. */
     private synchronized void remember(JSONObject m, String kind) {
         try {
@@ -211,8 +233,9 @@ public class ListenService extends Service {
             e.put("time", m.optLong("time", System.currentTimeMillis()));
             e.put("file", m.optString("file", ""));
             e.put("dur", m.optLong("dur", 0));
+            e.put("id", m.optString("id", ""));
             a.put(e);
-            while (a.length() > 50) a.remove(0);
+            while (a.length() > 200) a.remove(0);
             p.edit().putString("inbox", a.toString()).apply();
         } catch (Exception ignored) {
         }
