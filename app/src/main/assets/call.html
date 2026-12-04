@@ -5,33 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Call</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#021431;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1240;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 #jit{position:fixed;inset:0}
 #jit iframe{width:100%;height:100%;border:0}
-#cover{position:fixed;inset:0;background:linear-gradient(180deg,#0a5fd1 0%,#06357a 34%,#031c42 64%,#021431 100%);display:flex;flex-direction:column;align-items:center;transition:opacity .45s}
+#cover{position:fixed;inset:0;background:radial-gradient(circle at 15% 10%,rgba(217,70,239,.35),transparent 40%),radial-gradient(circle at 90% 35%,rgba(139,92,246,.45),transparent 45%),linear-gradient(160deg,#1b1240,#3b1f7a 55%,#6d28d9);display:flex;flex-direction:column;align-items:center;transition:opacity .45s}
 #cover.gone{opacity:0;pointer-events:none}
-.lbl{margin-top:96px;font-size:16px;opacity:.8;letter-spacing:.2px}
+.lbl{margin-top:96px;font-size:15px;color:#c4b5fd;letter-spacing:.2px}
 .nm{font-size:30px;font-weight:700;margin:6px 24px 0;text-align:center;line-height:1.3}
 .ring{position:relative;width:176px;height:176px;margin-top:84px}
-.ring span{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.35);animation:rip 2.6s ease-out infinite}
+.ring span{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(240,171,252,.45);animation:rip 2.6s ease-out infinite}
 .ring span:nth-child(2){animation-delay:.85s}.ring span:nth-child(3){animation-delay:1.7s}
 #cover.live .ring span{display:none}
 @keyframes rip{from{transform:scale(1);opacity:.9}to{transform:scale(1.8);opacity:0}}
 .av{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:70px;font-weight:600;border:4px solid rgba(255,255,255,.9);box-shadow:0 18px 40px rgba(0,0,0,.35)}
 .tm{margin-top:22px;font-size:17px;opacity:.85;font-variant-numeric:tabular-nums;min-height:22px}
-#top{position:fixed;top:0;left:0;right:0;padding:40px 16px 40px;display:flex;justify-content:center;background:linear-gradient(rgba(2,20,49,.6),transparent);pointer-events:none;transition:opacity .3s}
+#top{position:fixed;top:0;left:0;right:0;padding:40px 16px 40px;display:flex;justify-content:center;background:linear-gradient(rgba(27,18,64,.6),transparent);pointer-events:none;transition:opacity .3s}
 .pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:20px;padding:5px 14px;font-size:15px;font-variant-numeric:tabular-nums}
 .pill b{font-weight:600;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bar{position:fixed;left:0;right:0;bottom:0;padding:36px 14px 34px;display:flex;justify-content:center;align-items:center;gap:14px;background:linear-gradient(transparent,rgba(2,20,49,.88) 42%)}
-.b{width:58px;height:58px;border-radius:50%;border:0;background:rgba(255,255,255,.17);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;transition:background .2s,transform .1s;padding:0}
+#bar{position:fixed;left:14px;right:14px;bottom:26px;padding:10px;border-radius:34px;display:flex;justify-content:space-between;align-items:center;background:rgba(40,24,90,.5);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.b{width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;transition:background .2s,transform .1s;padding:0}
 .b svg{stroke:#fff}
-.b.on{background:#fff}.b.on svg{stroke:#0b3d91}
-.b.end{background:#ef4444;width:64px;height:64px;box-shadow:0 10px 24px rgba(239,68,68,.45)}
+.b.on{background:#fff}.b.on svg{stroke:#6d28d9}
+.b.end{background:#f43f5e;width:58px;height:58px;box-shadow:0 8px 20px rgba(244,63,94,.45)}
 .b.end svg{fill:#fff;stroke:none}
 .b:active{transform:scale(.92)}
 .hide{display:none!important}
-#msg{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 16px;border-radius:16px;font-size:14px;opacity:0;transition:opacity .3s;white-space:nowrap}
+#msg{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 16px;border-radius:16px;font-size:14px;opacity:0;transition:opacity .3s;white-space:nowrap}
 #msg.show{opacity:1}
 </style>
 </head>
@@ -61,7 +61,7 @@ const $ = id => document.getElementById(id);
 let P = {};
 try { P = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
 const A = window.Android || { hangup() { console.log('hangup'); }, connected() {}, remoteLeft() {}, speaker() {} };
-const COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#0ea5e9', '#84cc16'];
+const COLORS = ['#f97316', '#3b82f6', '#ec4899', '#22c55e', '#8b5cf6', '#14b8a6', '#eab308', '#ef4444', '#0ea5e9', '#a855f7'];
 const color = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 
 const IC = {
