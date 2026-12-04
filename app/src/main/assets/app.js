@@ -1,4 +1,4 @@
-// Video Call app screen logic: contacts, chat, calls (English).
+// Video Call — Royal Glass. Screens: sign up, chats, calls, settings, chat, incoming call.
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } },
@@ -7,69 +7,46 @@ const store = {
 // Fallback so the screens can be previewed in a normal browser.
 const A = window.Android || {
   profile: () => JSON.stringify(store.get('p', {})),
-  setLang: l => { const p = store.get('p', {}); p.lang = l; store.set('p', p); },
+  setLang: () => {}, version: () => '1.9',
   register: (n, m) => { const p = store.get('p', {}); p.name = n; p.number = m; store.set('p', p); },
   call: (n, v) => console.log('call', n, v), join: () => console.log('join'),
   decline: () => {}, sendMsg: () => {}, inbox: () => '[]', copy: () => {}, clearNotes: () => {},
-  share: t => console.log(t)
+  share: t => console.log(t), checkUpdate: () => {}, installUpdate: () => {}, battery: () => {}
 };
 
 const APK = 'https://github.com/Abdul0952/My-app/releases/latest';
-const COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#0ea5e9', '#84cc16'];
+const COLORS = ['#f97316', '#3b82f6', '#ec4899', '#22c55e', '#8b5cf6', '#14b8a6', '#eab308', '#ef4444', '#0ea5e9', '#a855f7'];
+const SYS = { missedV: 'Missed video call', missedA: 'Missed voice call', inV: 'Incoming video call', inA: 'Incoming voice call', outV: 'Outgoing video call', outA: 'Outgoing voice call' };
 
-const T = {
-  en: {
-    dir: 'ltr', welcome: 'Welcome', welcomeSub: 'Free video and voice calls with your family and friends',
-    name: 'Your name', namePh: 'Type your name', phone: 'Your mobile number', start: 'Get started',
-    step1: 'Name & number', step2: 'Allow permissions', step3: 'Start calling',
-    regNote: 'Your number is your ID. If asked about battery, tap Allow so calls ring even when the app is closed.',
-    hello: 'Assalamu alaikum 👋', dial: 'Dial a number', video: 'Video', audio: 'Voice',
-    contacts: 'Contacts', newContact: 'New contact',
-    empty: 'No contacts yet.<br>Tap "New contact" to save a name and number.',
-    invite: 'Invite friends', inviteNote: 'The person you call needs this app too, registered with their own number.',
-    cname: 'Name', cnamePh: 'e.g. Mom', number: 'Number', cancel: 'Cancel', save: 'Save',
-    needName: 'Please type your name', needPhone: 'Please type the full mobile number', own: 'This is your own number',
-    needBoth: 'Type a name and the full number', delQ: 'Delete {n}?',
-    vin: 'Incoming video call', ain: 'Incoming voice call', decline: 'Decline', answer: 'Accept',
-    cantTalk: "Can't talk now? Send a", quickMsg: 'quick message.',
-    q1: "Can't talk now, what's up?", q2: "I'll call you back in a bit", q3: 'In a meeting, text me?',
-    q4: "Can't pick up, is it urgent?", q5: '✏️ Write your own…', typeMsg: 'Type a message',
-    readyTitle: 'Ready to call?', confirmV: "You're about to start a video call with {n}. Go ahead?",
-    confirmA: "You're about to start a voice call with {n}. Go ahead?", notNow: 'Not now', yesCall: 'Yes, call',
-    noMsgs: 'No messages yet. Say salaam! 👋', missedV: 'Missed video call', missedA: 'Missed voice call',
-    inV: 'Incoming video call', inA: 'Incoming voice call', outV: 'Outgoing video call', outA: 'Outgoing voice call',
-    you: 'You', writePrompt: 'Your message',
-    share: '📞 Install the "Video Call" app and call me for free (video and voice).\nMy number: {p}\n\nDownload:\n{u}'
-  }
-};
-
-let LANG = 'en';
-const tr = k => (T[LANG] && T[LANG][k]) || T.en[k] || k;
 const digits = s => (s || '').replace(/[^0-9]/g, '');
 const key = s => { const d = digits(s); return d.length > 9 ? d.slice(-9) : d; };
 const color = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
-const initial = s => ((s || '?').trim().charAt(0) || '?');
+const initial = s => ((s || '?').trim().charAt(0) || '?').toUpperCase();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const profile = () => { try { return JSON.parse(A.profile()); } catch (e) { return {}; } };
-const time = ms => { const d = new Date(ms); return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
-
-function applyLang(l) {
-  LANG = 'en';
-  A.setLang(LANG);
-  store.set('lang', LANG);
-  document.documentElement.lang = LANG;
-  document.documentElement.dir = T[LANG].dir;
-  document.querySelectorAll('[data-t]').forEach(e => e.innerHTML = tr(e.dataset.t));
-  document.querySelectorAll('[data-ph]').forEach(e => e.placeholder = tr(e.dataset.ph));
-  document.querySelectorAll('[data-q]').forEach(e => e.textContent = tr(e.dataset.q));
-  document.querySelectorAll('.lg').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
-  if (!$('home').classList.contains('hide')) renderHome();
-  if (OPEN) renderChat();
+const hm = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+function when(ms) {
+  const d = new Date(ms), now = new Date();
+  const day = 864e5, start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (ms >= start) return hm(ms);
+  if (ms >= start - day) return 'Yesterday';
+  if (ms >= start - 6 * day) return d.toLocaleDateString('en-GB', { weekday: 'short' });
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-// ---------- contacts & chats ----------
+const I = {
+  video: (c, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>`,
+  phone: (c, s = 17) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>`,
+  add: c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c1-4 4-6 7-6s6 2 7 6M19 8v6M16 11h6"/></svg>`,
+  arrowIn: c => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-2px"><path d="M17 7L7 17M7 9v8h8"/></svg>`,
+  arrowOut: c => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-2px"><path d="M7 17L17 7M9 7h8v8"/></svg>`
+};
+const EMPTY = '<svg width="70" height="56" viewBox="0 0 90 70" fill="none"><circle cx="32" cy="24" r="12" fill="rgba(255,255,255,.25)"/><circle cx="60" cy="28" r="10" fill="rgba(240,171,252,.35)"/><path d="M12 62c3-12 11-18 20-18s17 6 20 18" fill="rgba(255,255,255,.25)"/><path d="M44 62c2-9 8-14 16-14s14 5 16 14" fill="rgba(240,171,252,.35)"/></svg>';
+
+// ---------- data ----------
 const contacts = () => store.get('contacts', []);
 const saveContacts = L => store.set('contacts', L);
+const findC = k => contacts().find(x => key(x.number) === k);
 const chatOf = k => store.get('chat:' + k, []);
 function pushChat(k, item) {
   const c = chatOf(k); c.push(item); while (c.length > 300) c.shift(); store.set('chat:' + k, c);
@@ -79,66 +56,116 @@ function pushChat(k, item) {
 function ensureContact(name, number) {
   const L = contacts(); const k = key(number);
   if (!k || L.some(x => key(x.number) === k)) return;
-  L.unshift({ name: name || number, number: digits(number), last: Date.now() }); saveContacts(L);
+  L.unshift({ name: name || digits(number), number: digits(number), last: Date.now() }); saveContacts(L);
 }
 const unread = () => store.get('unread', {});
 function bumpUnread(k) { if (OPEN === k) return; const u = unread(); u[k] = (u[k] || 0) + 1; store.set('unread', u); }
 
-function preview(k) {
-  const c = chatOf(k); if (!c.length) return '';
-  const m = c[c.length - 1];
-  return m.sys ? tr(m.sys) : (m.me ? tr('you') + ': ' : '') + m.text;
+// ---------- tabs ----------
+let TAB = 'tChats';
+function showMain() { $('reg').classList.add('hide'); $('main').classList.remove('hide'); renderAll(); }
+function setTab(t) {
+  TAB = t;
+  ['tChats', 'tCalls', 'tSet'].forEach(x => $(x).classList.toggle('hide', x !== t));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('act', b.dataset.tab === t));
+  $('fab').classList.toggle('hide', t === 'tSet');
+  if (t === 'tCalls') store.set('callsSeen', Date.now());
+  renderAll();
 }
+function renderAll() { renderHeader(); renderChats(); renderCalls(); renderSettings(); renderBadges(); }
 
-const IC_V = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0a5fd1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>';
-const IC_A = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
-const IC_D = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b0bab5" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
-const EMPTY_SVG = '<svg width="90" height="70" viewBox="0 0 90 70" fill="none"><circle cx="32" cy="24" r="12" fill="#d7efe2"/><circle cx="60" cy="28" r="10" fill="#e5edff"/><path d="M12 62c3-12 11-18 20-18s17 6 20 18" fill="#d7efe2"/><path d="M44 62c2-9 8-14 16-14s14 5 16 14" fill="#e5edff"/></svg>';
-
-function show(id) { ['reg', 'home'].forEach(x => $(x).classList.toggle('hide', x !== id)); }
-
-function renderHome() {
+function renderHeader() {
   const p = profile();
   $('mename').textContent = p.name || ''; $('menum').textContent = p.number || ''; $('meav').textContent = initial(p.name);
-  const L = contacts().sort((a, b) => (b.last || 0) - (a.last || 0));
-  const U = unread();
-  $('list').innerHTML = L.length ? L.map(c => {
-    const k = key(c.number), n = U[k] || 0;
-    return `<div class="c" data-open="${k}"><div class="av" style="background:${color(c.number)}">${esc(initial(c.name))}</div>
-      <div class="n"><b>${esc(c.name)}</b><small>${esc(preview(k) || c.number)}</small></div>
-      ${n ? `<span class="badge">${n}</span>` : ''}
-      <button class="cb v" data-call="${k}" data-v="1" aria-label="video">${IC_V}</button>
-      <button class="cb a" data-call="${k}" data-v="0" aria-label="audio">${IC_A}</button>
-      <button class="cb d" data-del="${k}" aria-label="delete">${IC_D}</button></div>`;
-  }).join('') : `<div class="empty">${EMPTY_SVG}${tr('empty')}</div>`;
-  document.querySelectorAll('[data-open]').forEach(e => e.onclick = ev => { if (!ev.target.closest('button')) openChat(e.dataset.open); });
-  document.querySelectorAll('[data-call]').forEach(b => b.onclick = () => { const c = contacts().find(x => key(x.number) === b.dataset.call); if (c) call(c.number, b.dataset.v === '1'); });
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    const L2 = contacts(); const i = L2.findIndex(x => key(x.number) === b.dataset.del);
-    if (i >= 0 && confirm(tr('delQ').replace('{n}', L2[i].name))) { L2.splice(i, 1); saveContacts(L2); renderHome(); }
-  });
-  show('home');
 }
 
-const IC_BIG_V = '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#0a5fd1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>';
-const IC_BIG_A = '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#0a5fd1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/><path d="M15 2a7 7 0 0 1 7 7M15 6a3 3 0 0 1 3 3"/></svg>';
+function preview(k) {
+  const c = chatOf(k); if (!c.length) return { t: '', miss: false, time: 0 };
+  const m = c[c.length - 1];
+  return { t: m.sys ? SYS[m.sys] : (m.me ? 'You: ' : '') + m.text, miss: !!(m.sys && m.sys.startsWith('missed')), time: m.time };
+}
+
+function renderChats() {
+  const q = $('q').value.trim().toLowerCase(), qd = digits(q);
+  let L = contacts().sort((a, b) => (b.last || 0) - (a.last || 0));
+  if (q) L = L.filter(c => c.name.toLowerCase().includes(q) || (qd && digits(c.number).includes(qd)));
+  const U = unread();
+  $('list').innerHTML = L.length ? L.map(c => {
+    const k = key(c.number), n = U[k] || 0, pv = preview(k);
+    return `<div class="row" data-open="${k}"><div class="av" style="background:${color(c.number)}">${esc(initial(c.name))}</div>
+      <div class="n"><b>${esc(c.name)}</b><small class="${pv.miss ? 'miss' : ''}">${esc(pv.t || c.number)}</small></div>
+      <div class="r"><time class="${n ? 'new' : ''}">${pv.time ? when(pv.time) : ''}</time>${n ? `<span class="badge">${n}</span>` : ''}</div>
+      <button class="mini" data-call="${k}" data-v="1" aria-label="Video call">${I.video('#f0abfc')}</button>
+      <button class="mini" data-call="${k}" data-v="0" aria-label="Voice call">${I.phone('#6ee7b7')}</button></div>`;
+  }).join('') : `<div class="empty">${EMPTY}${q ? 'No contact found.' : 'No contacts yet.<br>Tap <b>+</b> to add family and friends.'}</div>`;
+  // Typed a full number: offer to call or save it.
+  const show = qd.length >= 9 && !findC(key(qd));
+  $('dialrow').classList.toggle('hide', !show);
+  if (show) $('dialtxt').innerHTML = `<b>${esc(qd)}</b><small>Not in your contacts</small>`;
+  $('list').classList.toggle('hide', show && !L.length);
+  bindRows($('list'));
+}
+
+function bindRows(root) {
+  root.querySelectorAll('[data-open]').forEach(e => e.onclick = ev => { if (!ev.target.closest('button')) openChat(e.dataset.open); });
+  root.querySelectorAll('[data-call]').forEach(b => b.onclick = () => { const c = findC(b.dataset.call); call(c ? c.number : b.dataset.call, b.dataset.v === '1'); });
+  root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => delContact(b.dataset.del));
+}
+
+function allCalls() {
+  const out = [];
+  contacts().forEach(c => { const k = key(c.number); chatOf(k).forEach(m => { if (m.sys) out.push({ k, c, m }); }); });
+  return out.sort((a, b) => b.m.time - a.m.time).slice(0, 100);
+}
+function renderCalls() {
+  const L = allCalls();
+  $('calls').innerHTML = L.length ? L.map(({ k, c, m }) => {
+    const miss = m.sys.startsWith('missed'), out = m.sys.startsWith('out'), vid = m.sys.endsWith('V');
+    const arrow = out ? I.arrowOut('#6ee7b7') : I.arrowIn(miss ? '#fda4af' : '#c4b5fd');
+    return `<div class="row" data-open="${k}"><div class="av" style="background:${color(c.number)}">${esc(initial(c.name))}</div>
+      <div class="n"><b style="${miss ? 'color:#fda4af' : ''}">${esc(c.name)}</b><small>${arrow} ${SYS[m.sys].replace(/ call$/, '')} · ${when(m.time)}</small></div>
+      <button class="mini" data-call="${k}" data-v="${vid ? 1 : 0}" aria-label="Call back">${vid ? I.video('#f0abfc') : I.phone('#6ee7b7')}</button></div>`;
+  }).join('') : `<div class="empty">${EMPTY}No calls yet.</div>`;
+  bindRows($('calls'));
+}
+
+function renderBadges() {
+  const U = unread(); const n = Object.values(U).reduce((a, b) => a + b, 0);
+  $('nbChats').textContent = n; $('nbChats').classList.toggle('hide', !n || TAB === 'tChats');
+  const seen = store.get('callsSeen', 0);
+  const miss = allCalls().filter(x => x.m.sys.startsWith('missed') && x.m.time > seen).length;
+  $('nbCalls').textContent = miss; $('nbCalls').classList.toggle('hide', !miss || TAB === 'tCalls');
+}
+
+function renderSettings() {
+  const p = profile();
+  $('pname').textContent = p.name || ''; $('pnum').textContent = p.number || ''; $('pav').textContent = initial(p.name);
+  $('ver').textContent = 'Video Call v' + (A.version ? A.version() : '');
+}
+
+function delContact(k) {
+  const L = contacts(); const i = L.findIndex(x => key(x.number) === k);
+  if (i >= 0 && confirm('Delete ' + L[i].name + '?')) { L.splice(i, 1); saveContacts(L); renderAll(); }
+}
+
+// ---------- calling ----------
 let PENDING = null;
 function call(num, video) {
   const p = profile();
-  if (key(num).length < 9) { $('derr').textContent = tr('needPhone'); return; }
-  if (key(num) === key(p.number)) { $('derr').textContent = tr('own'); return; }
   $('derr').textContent = '';
-  const c = contacts().find(x => key(x.number) === key(num));
-  const name = c ? c.name : digits(num);
+  if (key(num).length < 9) { $('derr').textContent = 'Please type the full mobile number'; return; }
+  if (key(num) === key(p.number)) { $('derr').textContent = 'This is your own number'; return; }
+  const c = findC(key(num)); const name = c ? c.name : digits(num);
   PENDING = { num: digits(num), video, name };
-  $('cfmic').innerHTML = video ? IC_BIG_V : IC_BIG_A;
-  $('cfmtext').textContent = tr(video ? 'confirmV' : 'confirmA').replace('{n}', name);
+  $('cfmic').innerHTML = video ? I.video('#f0abfc', 34) : I.phone('#6ee7b7', 32);
+  $('cfmtext').textContent = `You're about to start a ${video ? 'video' : 'voice'} call with ${name}. Go ahead?`;
   $('cfm').classList.remove('hide');
 }
 function placeCall() {
   const o = PENDING; PENDING = null; $('cfm').classList.add('hide'); if (!o) return;
   ensureContact('', o.num);
   pushChat(key(o.num), { sys: o.video ? 'outV' : 'outA', time: Date.now() });
+  $('q').value = '';
   A.call(o.num, o.video, o.name);
 }
 
@@ -146,23 +173,27 @@ function placeCall() {
 let OPEN = null;
 function openChat(k) {
   OPEN = k; const u = unread(); delete u[k]; store.set('unread', u); A.clearNotes();
-  $('chat').classList.remove('hide'); renderChat(); setTimeout(() => $('mtext').focus(), 50);
+  $('chat').classList.remove('hide'); renderChat();
 }
-function closeChat() { OPEN = null; $('chat').classList.add('hide'); renderHome(); }
+function closeChat() { OPEN = null; $('chat').classList.add('hide'); renderAll(); }
 function renderChat() {
-  const c = contacts().find(x => key(x.number) === OPEN) || { name: OPEN, number: OPEN };
+  const c = findC(OPEN) || { name: OPEN, number: OPEN };
   $('chname').textContent = c.name; $('chnum').textContent = c.number;
   $('chav').textContent = initial(c.name); $('chav').style.background = color(c.number);
   const M = chatOf(OPEN);
-  $('msgs').innerHTML = M.length ? M.map(m => m.sys
-    ? `<div class="sys">${m.sys.startsWith('missed') ? '⚠️' : '📞'} ${esc(tr(m.sys))} · ${time(m.time)}</div>`
-    : `<div class="m ${m.me ? 'me' : 'them'}">${esc(m.text).replace(/\n/g, '<br>')}<time>${time(m.time)}</time></div>`).join('')
-    : `<div class="sys">${tr('noMsgs')}</div>`;
+  let lastDay = '';
+  $('msgs').innerHTML = M.length ? M.map(m => {
+    const day = new Date(m.time).toDateString(); let sep = '';
+    if (day !== lastDay) { lastDay = day; const d = when(m.time); sep = `<div class="sys">${/:/.test(d) ? 'Today' : d}</div>`; }
+    return sep + (m.sys
+      ? `<div class="sys" style="${m.sys.startsWith('missed') ? 'color:#fda4af' : ''}">${m.sys.endsWith('V') ? '🎥' : '📞'} ${esc(SYS[m.sys])} · ${hm(m.time)}</div>`
+      : `<div class="m ${m.me ? 'me' : 'them'}">${esc(m.text).replace(/\n/g, '<br>')}<time>${hm(m.time)}</time></div>`);
+  }).join('') : `<div class="sys">No messages yet. Say salaam! 👋</div>`;
   $('msgs').scrollTop = 1e9;
 }
 function sendText() {
   const t = $('mtext').value.trim(); if (!t || !OPEN) return;
-  const c = contacts().find(x => key(x.number) === OPEN); if (!c) return;
+  const c = findC(OPEN); if (!c) return;
   A.sendMsg(c.number, t);
   pushChat(OPEN, { me: true, text: t, time: Date.now() });
   $('mtext').value = ''; renderChat();
@@ -181,86 +212,123 @@ window.onInbox = function () {
     else if (e.kind === 'in') { pushChat(k, { sys: e.video ? 'inV' : 'inA', time: e.time || Date.now() }); }
   });
   if (OPEN) renderChat();
-  if (!$('home').classList.contains('hide')) renderHome();
+  if (!$('main').classList.contains('hide')) renderAll();
 };
+
+// ---------- updates ----------
+// Native code checks GitHub and calls this with {latest, url} when a newer version exists.
+let UPD = null;
+window.onUpdate = function (o) {
+  UPD = o;
+  if (!o || !o.latest) { $('sUpdS').textContent = 'You have the latest version'; $('upd').classList.add('hide'); return; }
+  $('updT').textContent = 'New version v' + o.latest + ' available';
+  $('updS').textContent = 'Tap Update — it downloads and installs';
+  $('sUpdS').textContent = 'v' + o.latest + ' is ready — tap to install';
+  $('upd').classList.remove('hide');
+};
+window.onUpdateProgress = function (t) { $('updS').textContent = t; $('sUpdS').textContent = t; };
+function doUpdate() { if (UPD && UPD.url) A.installUpdate(UPD.url); else { $('sUpdS').textContent = 'Checking…'; A.checkUpdate(); } }
 
 // ---------- incoming call ----------
 let IN = null;
 function incoming(o) {
-  IN = o; $('inname').textContent = o.name || ''; $('inav').textContent = initial(o.name);
-  $('inav').style.background = color(o.from || o.name);
-  $('intype').textContent = o.video ? tr('vin') : tr('ain');
-  const c = contacts().find(x => key(x.number) === key(o.from || ''));
-  if (c) { $('inname').textContent = c.name; $('inav').textContent = initial(c.name); }
-  $('qr').classList.add('hide');
+  IN = o;
+  const c = findC(key(o.from || ''));
+  const name = c ? c.name : (o.name || o.from || '');
+  $('inname').textContent = name; $('inav').textContent = initial(name);
+  $('inav').style.background = color(o.from || name);
+  $('intype').textContent = o.video ? 'Incoming video call' : 'Incoming voice call';
+  $('qr').classList.add('hide'); resetKnob();
   $('incoming').classList.remove('hide');
 }
 function closeIncoming() { $('incoming').classList.add('hide'); history.replaceState(null, '', location.pathname); }
+function answer() {
+  const o = IN; closeIncoming();
+  if (o) A.join(o.room, !!o.video, o.from || '', $('inname').textContent || o.name || '');
+}
 function declineWith(text) {
   if (!IN) return;
   A.decline(IN.from || '', IN.room, text || '');
   if (text && IN.from) { ensureContact(IN.name, IN.from); pushChat(key(IN.from), { me: true, text, time: Date.now() }); }
-  closeIncoming(); if (!$('home').classList.contains('hide')) renderHome();
+  closeIncoming(); renderAll();
 }
 function checkHash() {
   const h = location.hash;
   if (h.startsWith('#in=')) { try { incoming(JSON.parse(decodeURIComponent(h.slice(4)))); } catch (e) {} }
 }
 
-// Android back button: close chat / sheets first.
+// Swipe the green button up to answer (stops answering by accident in a pocket).
+const knob = $('knob'); let y0 = null;
+function resetKnob() { knob.classList.remove('drag'); knob.style.transform = ''; y0 = null; }
+knob.addEventListener('pointerdown', e => { y0 = e.clientY; knob.classList.add('drag'); knob.setPointerCapture(e.pointerId); });
+knob.addEventListener('pointermove', e => { if (y0 === null) return; const dy = Math.min(0, e.clientY - y0); knob.style.transform = `translateY(${Math.max(dy, -160)}px)`; });
+knob.addEventListener('pointerup', e => { if (y0 === null) return; const dy = e.clientY - y0; resetKnob(); if (dy < -90) answer(); });
+knob.addEventListener('pointercancel', resetKnob);
+
+// Android back button: close the top layer first.
 window.goBack = function () {
   if (!$('cfm').classList.contains('hide')) { $('cfm').classList.add('hide'); PENDING = null; return true; }
   if (!$('dlg').classList.contains('hide')) { $('dlg').classList.add('hide'); return true; }
   if (!$('qr').classList.contains('hide')) { $('qr').classList.add('hide'); return true; }
   if (OPEN) { closeChat(); return true; }
-  if (!$('reg').classList.contains('hide') && profile().number) { renderHome(); return true; }
+  if (!$('reg').classList.contains('hide') && profile().number) { showMain(); return true; }
+  if (!$('main').classList.contains('hide') && TAB !== 'tChats') { setTab('tChats'); return true; }
   return false;
 };
 
 // ---------- wiring ----------
-document.querySelectorAll('.lg').forEach(b => b.onclick = () => applyLang(b.dataset.l));
+function openNewContact(num) { $('cname').value = ''; $('cnum').value = num || ''; $('cerr').textContent = ''; $('dlg').classList.remove('hide'); }
+function share() { const p = profile(); A.share(`📞 Install the "Video Call" app and call me for free (video and voice).\nMy number: ${p.number || ''}\n\nDownload:\n${APK}`); }
+
 $('rbtn').onclick = () => {
   const n = $('rname').value.trim(), m = digits($('rnum').value);
-  if (!n) { $('rerr').textContent = tr('needName'); return; }
-  if (m.length < 10) { $('rerr').textContent = tr('needPhone'); return; }
-  $('rerr').textContent = ''; A.register(n, m); renderHome();
+  if (!n) { $('rerr').textContent = 'Please type your name'; return; }
+  if (m.length < 10) { $('rerr').textContent = 'Please type the full mobile number'; return; }
+  $('rerr').textContent = ''; A.register(n, m); showMain();
 };
-$('dv').onclick = () => call($('dial').value, true);
-$('da').onclick = () => call($('dial').value, false);
-$('addc').onclick = () => { $('cname').value = ''; $('cnum').value = $('dial').value; $('cerr').textContent = ''; $('dlg').classList.remove('hide'); };
+$('q').oninput = renderChats;
+$('dv').innerHTML = I.video('#f0abfc'); $('da').innerHTML = I.phone('#6ee7b7'); $('dsave').innerHTML = I.add('#fff');
+$('dv').onclick = () => call($('q').value, true);
+$('da').onclick = () => call($('q').value, false);
+$('dsave').onclick = () => openNewContact(digits($('q').value));
+$('fab').onclick = () => openNewContact(digits($('q').value).length >= 9 ? digits($('q').value) : '');
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 $('ccancel').onclick = () => $('dlg').classList.add('hide');
 $('dlg').onclick = e => { if (e.target.id === 'dlg') $('dlg').classList.add('hide'); };
 $('csave').onclick = () => {
   const n = $('cname').value.trim(), m = digits($('cnum').value);
-  if (!n || m.length < 10) { $('cerr').textContent = tr('needBoth'); return; }
+  if (!n || m.length < 10) { $('cerr').textContent = 'Type a name and the full number'; return; }
   const L = contacts().filter(c => key(c.number) !== key(m));
   L.unshift({ name: n, number: m, last: Date.now() }); saveContacts(L);
-  $('dlg').classList.add('hide'); renderHome();
+  $('dlg').classList.add('hide'); $('q').value = ''; renderAll();
 };
-$('inv').onclick = () => { const p = profile(); A.share(tr('share').replace('{p}', p.number || '').replace('{u}', APK)); };
-$('edit').onclick = () => { const p = profile(); $('rname').value = p.name || ''; $('rnum').value = p.number || ''; show('reg'); };
+$('share').onclick = share; $('sInvite').onclick = share;
+$('updB').onclick = doUpdate; $('sUpd').onclick = doUpdate;
+$('sBat').onclick = () => A.battery && A.battery();
+$('edit').onclick = () => { const p = profile(); $('rname').value = p.name || ''; $('rnum').value = p.number || ''; $('main').classList.add('hide'); $('reg').classList.remove('hide'); };
 $('chback').onclick = closeChat;
-$('chv').onclick = () => { const c = contacts().find(x => key(x.number) === OPEN); if (c) call(c.number, true); };
-$('cha').onclick = () => { const c = contacts().find(x => key(x.number) === OPEN); if (c) call(c.number, false); };
+$('chv').onclick = () => { const c = findC(OPEN); if (c) call(c.number, true); };
+$('cha').onclick = () => { const c = findC(OPEN); if (c) call(c.number, false); };
 $('msend').onclick = sendText;
-$('inyes').onclick = () => { const o = IN; closeIncoming(); if (o) A.join(o.room, !!o.video, o.from || '', $('inname').textContent || o.name || ''); };
 $('cfmno').onclick = () => { PENDING = null; $('cfm').classList.add('hide'); };
 $('cfmyes').onclick = placeCall;
 $('cfm').onclick = e => { if (e.target.id === 'cfm') { PENDING = null; $('cfm').classList.add('hide'); } };
 $('inno').onclick = () => declineWith('');
-$('inmsg').onclick = e => { e.preventDefault(); $('qr').classList.toggle('hide'); };
-$('incoming').addEventListener('click', e => { if (!e.target.closest('#qr') && !e.target.closest('#inmsg')) $('qr').classList.add('hide'); });
-document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
-  if (b.dataset.q === 'q5') { const t = prompt(tr('writePrompt')); if (t && t.trim()) declineWith(t.trim()); }
-  else declineWith(tr(b.dataset.q));
+$('inmsg').onclick = () => $('qr').classList.toggle('hide');
+document.querySelectorAll('#qr button').forEach(b => {
+  if (b.dataset.q) b.textContent = b.dataset.q;
+  b.onclick = () => {
+    if (!b.dataset.q) { const t = prompt('Your message'); if (t && t.trim()) declineWith(t.trim()); }
+    else declineWith(b.dataset.q);
+  };
 });
 window.addEventListener('hashchange', checkHash);
 
 (function init() {
-  const p = profile();
-  applyLang('en');
-  if (p.number) renderHome(); else show('reg');
+  A.setLang('en');
+  if (profile().number) showMain(); else $('reg').classList.remove('hide');
   window.onInbox();
   setInterval(window.onInbox, 4000);
   checkHash();
+  if (A.checkUpdate) A.checkUpdate();
 })();
