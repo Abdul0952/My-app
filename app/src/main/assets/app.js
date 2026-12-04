@@ -12,6 +12,8 @@ const A = window.Android || {
   call: (n, v) => console.log('call', n, v), join: () => console.log('join'),
   decline: () => {}, sendMsg: () => {}, inbox: () => '[]', copy: () => {}, clearNotes: () => {},
   share: t => console.log(t), checkUpdate: () => {}, installUpdate: () => {}, battery: () => {},
+  setName: n => { const p = store.get('p', {}); p.name = n; store.set('p', p); },
+  sendVoice: (to, b64) => 'data:audio/webm;base64,' + b64,
   googleSignIn: () => { const p = { name: 'Abdul Quddus', number: 'quddusrai@gmail.com', account: 'google' }; store.set('p', p); setTimeout(() => window.onGoogle({ ok: true }), 300); }
 };
 
@@ -68,6 +70,7 @@ function setAv(el, name, photo) {
   el.textContent = initial(name);
   if (photo) { el.style.backgroundImage = `url("${photo}")`; el.classList.add('photo'); } else { el.style.backgroundImage = ''; el.classList.remove('photo'); }
 }
+const myPhoto = () => store.get('myPhoto', '') || profile().photo || '';
 const unread = () => store.get('unread', {});
 function bumpUnread(k) { if (OPEN === k) return; const u = unread(); u[k] = (u[k] || 0) + 1; store.set('unread', u); }
 
@@ -86,13 +89,13 @@ function renderAll() { renderHeader(); renderChats(); renderCalls(); renderSetti
 
 function renderHeader() {
   const p = profile();
-  $('mename').textContent = p.name || ''; $('menum').textContent = p.number || ''; setAv($('meav'), p.name, p.photo);
+  $('mename').textContent = p.name || ''; $('menum').textContent = p.number || ''; setAv($('meav'), p.name, myPhoto());
 }
 
 function preview(k) {
   const c = chatOf(k); if (!c.length) return { t: '', miss: false, time: 0 };
   const m = c[c.length - 1];
-  return { t: m.sys ? SYS[m.sys] : (m.me ? 'You: ' : '') + m.text, miss: !!(m.sys && m.sys.startsWith('missed')), time: m.time };
+  return { t: m.sys ? SYS[m.sys] : (m.me ? 'You: ' : '') + (m.voice ? '🎤 Voice message' : m.text), miss: !!(m.sys && m.sys.startsWith('missed')), time: m.time };
 }
 
 function renderChats() {
@@ -149,7 +152,7 @@ function renderBadges() {
 
 function renderSettings() {
   const p = profile();
-  $('pname').textContent = p.name || ''; $('pnum').textContent = p.number || ''; setAv($('pav'), p.name, p.photo);
+  $('pname').textContent = p.name || ''; $('pnum').textContent = p.number || ''; setAv($('pav'), p.name, myPhoto());
   $('sAcc').textContent = p.number || '';
   $('ver').textContent = 'Video Call v' + (A.version ? A.version() : '');
 }
@@ -198,16 +201,18 @@ function renderChat() {
     if (day !== lastDay) { lastDay = day; const d = when(m.time); sep = `<div class="sys">${/:/.test(d) ? 'Today' : d}</div>`; }
     return sep + (m.sys
       ? `<div class="sys" style="${m.sys.startsWith('missed') ? 'color:#fda4af' : ''}">${m.sys.endsWith('V') ? '🎥' : '📞'} ${esc(SYS[m.sys])} · ${hm(m.time)}</div>`
+      : m.voice ? `<div class="m ${m.me ? 'me' : 'them'}"><div class="vm" data-src="${esc(m.voice)}"><button class="vp">${PLAY}</button><div class="vbar"><i></i></div><span class="vd">${mmss(m.dur || 0)}</span></div><time>${hm(m.time)}</time></div>`
       : `<div class="m ${m.me ? 'me' : 'them'}">${esc(m.text).replace(/\n/g, '<br>')}<time>${hm(m.time)}</time></div>`);
   }).join('') : `<div class="sys">No messages yet. Say salaam! 👋</div>`;
   $('msgs').scrollTop = 1e9;
+  $('msgs').querySelectorAll('.vm').forEach(v => v.querySelector('.vp').onclick = () => playVoice(v));
 }
 function sendText() {
   const t = $('mtext').value.trim(); if (!t || !OPEN) return;
   const c = findC(OPEN); if (!c) return;
   A.sendMsg(c.number, t);
   pushChat(OPEN, { me: true, text: t, time: Date.now() });
-  $('mtext').value = ''; renderChat();
+  $('mtext').value = ''; $('mtext').oninput(); renderChat();
 }
 
 // Messages and calls received by the background service.
@@ -218,7 +223,8 @@ window.onInbox = function () {
   items.forEach(e => {
     const k = key(e.number); if (!k) return;
     ensureContact(e.name, e.number);
-    if (e.kind === 'msg') { pushChat(k, { me: false, text: e.text, time: e.time || Date.now() }); bumpUnread(k); }
+    if (e.kind === 'voice') { pushChat(k, { me: false, voice: e.file, dur: e.dur, time: e.time || Date.now() }); bumpUnread(k); }
+    else if (e.kind === 'msg') { pushChat(k, { me: false, text: e.text, time: e.time || Date.now() }); bumpUnread(k); }
     else if (e.kind === 'missed') { pushChat(k, { sys: e.video ? 'missedV' : 'missedA', time: e.time || Date.now() }); bumpUnread(k); }
     else if (e.kind === 'in') { pushChat(k, { sys: e.video ? 'inV' : 'inA', time: e.time || Date.now() }); }
   });
@@ -239,6 +245,87 @@ window.onUpdate = function (o) {
 };
 window.onUpdateProgress = function (t) { $('updS').textContent = t; $('sUpdS').textContent = t; };
 function doUpdate() { if (UPD && UPD.url) A.installUpdate(UPD.url); else { $('sUpdS').textContent = 'Checking…'; A.checkUpdate(); } }
+
+// ---------- profile (own name + photo) ----------
+function openProfile(first) {
+  const p = profile();
+  $('psname').value = p.name || ''; $('pserr').textContent = '';
+  setAv($('psav'), p.name, myPhoto());
+  $('pssave').textContent = first ? 'Continue' : 'Save';
+  ['reg', 'main'].forEach(x => $(x).classList.add('hide'));
+  $('pset').classList.remove('hide');
+}
+$('psname').oninput = () => setAv($('psav'), $('psname').value, myPhoto());
+$('pfile').onchange = e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'), s = Math.min(img.width, img.height); c.width = c.height = 256;
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
+      store.set('myPhoto', c.toDataURL('image/jpeg', .85)); setAv($('psav'), $('psname').value, myPhoto());
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+};
+$('pssave').onclick = () => {
+  const n = $('psname').value.trim();
+  if (!n) { $('pserr').textContent = 'Please type your name'; return; }
+  A.setName(n); store.set('profileDone', 1);
+  $('pset').classList.add('hide'); showMain();
+};
+
+// ---------- voice messages ----------
+const PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg>';
+const PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+const mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let player = null, playingEl = null;
+function playVoice(v) {
+  if (playingEl === v && player && !player.paused) { player.pause(); return; }
+  if (player) { player.pause(); if (playingEl) playingEl.querySelector('.vp').innerHTML = PLAY; }
+  player = new Audio(v.dataset.src); playingEl = v;
+  const bar = v.querySelector('.vbar i'), btn = v.querySelector('.vp'), d = v.querySelector('.vd');
+  player.ontimeupdate = () => { if (player.duration && isFinite(player.duration)) bar.style.width = (player.currentTime / player.duration * 100) + '%'; d.textContent = mmss(player.currentTime * 1000); };
+  player.onpause = () => { btn.innerHTML = PLAY; };
+  player.onended = () => { btn.innerHTML = PLAY; bar.style.width = '0'; };
+  player.play().then(() => { btn.innerHTML = PAUSE; }).catch(() => {});
+}
+let rec = null, recChunks = [], recStart = 0, recTimer = null, recStream = null;
+function recUI(on) {
+  $('txbox').classList.toggle('hide', on); $('rec').classList.toggle('hide', !on);
+  $('mic').classList.toggle('hide', on); $('msend').classList.toggle('hide', !on && !$('mtext').value.trim());
+  if (on) $('msend').classList.remove('hide');
+}
+async function startRec() {
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+    rec = new MediaRecorder(recStream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : {});
+    recChunks = []; rec.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+    rec.start(); recStart = Date.now(); recUI(true);
+    recTimer = setInterval(() => { const ms = Date.now() - recStart; $('rtime').textContent = mmss(ms) + '  · tap ➤ to send'; if (ms >= 120000) stopRec(true); }, 250);
+  } catch (e) { alert('Microphone not available. Please allow the microphone for Q Call.'); }
+}
+function stopRec(send) {
+  if (!rec) return;
+  const dur = Date.now() - recStart, r = rec; rec = null; clearInterval(recTimer);
+  r.onstop = () => {
+    recStream && recStream.getTracks().forEach(t => t.stop());
+    recUI(false);
+    if (!send || dur < 700 || !OPEN) return;
+    const c = findC(OPEN); if (!c) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      const b64 = String(fr.result).split(',')[1];
+      const path = A.sendVoice(c.number, b64, dur);
+      pushChat(OPEN, { me: true, voice: path, dur, time: Date.now() }); renderChat();
+    };
+    fr.readAsDataURL(new Blob(recChunks, { type: 'audio/webm' }));
+  };
+  r.stop();
+}
 
 // ---------- incoming call ----------
 let IN = null;
@@ -283,6 +370,7 @@ window.goBack = function () {
   if (!$('qr').classList.contains('hide')) { $('qr').classList.add('hide'); return true; }
   if (OPEN) { closeChat(); return true; }
   if (!$('reg').classList.contains('hide') && profile().number) { showMain(); return true; }
+  if (!$('pset').classList.contains('hide') && store.get('profileDone', 0)) { $('pset').classList.add('hide'); showMain(); return true; }
   if (!$('main').classList.contains('hide') && TAB !== 'tChats') { setTab('tChats'); return true; }
   return false;
 };
@@ -295,7 +383,7 @@ $('gbtn').onclick = () => { $('rerr').textContent = ''; $('gbtn').querySelector(
 // Result of the Google account picker.
 window.onGoogle = function (o) {
   $('gbtn').querySelector('span').textContent = 'Continue with Google';
-  if (o && o.ok) { showMain(); return; }
+  if (o && o.ok) { openProfile(true); return; }
   if (o && o.error) $('rerr').textContent = 'Sign-in did not work: ' + o.error;
 };
 $('q').oninput = renderChats;
@@ -321,7 +409,11 @@ $('sSwitch').onclick = () => { $('main').classList.add('hide'); $('reg').classLi
 $('chback').onclick = closeChat;
 $('chv').onclick = () => { const c = findC(OPEN); if (c) call(c.number, true); };
 $('cha').onclick = () => { const c = findC(OPEN); if (c) call(c.number, false); };
-$('msend').onclick = sendText;
+$('msend').onclick = () => { if (rec) stopRec(true); else sendText(); };
+$('mic').onclick = startRec;
+$('rcancel').onclick = () => stopRec(false);
+$('mtext').oninput = () => { const t = !!$('mtext').value.trim(); $('msend').classList.toggle('hide', !t); $('mic').classList.toggle('hide', t); };
+$('edit').onclick = () => openProfile(false);
 $('cfmno').onclick = () => { PENDING = null; $('cfm').classList.add('hide'); };
 $('cfmyes').onclick = placeCall;
 $('cfm').onclick = e => { if (e.target.id === 'cfm') { PENDING = null; $('cfm').classList.add('hide'); } };
@@ -339,7 +431,7 @@ window.addEventListener('hashchange', checkHash);
 (function init() {
   A.setLang('en');
   const p = profile();
-  if (p.number && p.account === 'google') showMain(); else $('reg').classList.remove('hide');
+  if (p.number && p.account === 'google') { if (store.get('profileDone', 0)) showMain(); else openProfile(true); } else $('reg').classList.remove('hide');
   window.onInbox();
   setInterval(window.onInbox, 4000);
   checkHash();
