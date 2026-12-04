@@ -68,7 +68,9 @@ public class MainActivity extends Activity {
     private boolean vpEar = false;
     private android.hardware.SensorEventListener vpSensor;
     private boolean inCall = false, answered = false, curVideo = false, speakerOn = false;
-    private String curPeer = null, curRoom = null;
+    private String curPeer = null, curRoom = null, curParams = "{}";
+    /** True while the app's own screen is shown; the bridge only answers app pages there. */
+    private volatile boolean onHome = true;
     private ToneGenerator tone;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ringTimeout = this::stopRing;
@@ -107,6 +109,20 @@ public class MainActivity extends Activity {
         }
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
+                onHome = url != null && url.startsWith(HOME);
+                // The call service left the call room (e.g. went to its home or close page): end the call.
+                if (inCall && url != null && !url.startsWith(callBase())) handler.post(() -> {
+                    if (inCall) endCall(true);
+                });
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (inCall && url != null && url.startsWith(callBase())) injectCallScreen();
+            }
+
+            @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 if (ASSET_HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/assets/")) {
@@ -125,7 +141,10 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> request.grant(request.getResources()));
+                runOnUiThread(() -> {
+                    if (inCall || onHome) request.grant(request.getResources());
+                    else request.deny();
+                });
             }
 
             @Override
@@ -319,25 +338,61 @@ public class MainActivity extends Activity {
         return n.isEmpty() ? Util.t(this, "guest") : n;
     }
 
+    /** The call opens the call service page directly (it does not allow being shown inside another page). */
+    private String callBase() {
+        return "https://" + Util.SERVER + "/" + (curRoom == null ? "" : curRoom);
+    }
+
     private String callUrl(String peer, String peerName, String room, boolean video, boolean out) {
         try {
             JSONObject o = new JSONObject();
-            o.put("server", Util.SERVER);
-            o.put("room", room);
             o.put("video", video);
             o.put("out", out);
             o.put("peer", peer == null ? "" : peer);
             o.put("name", peerName == null || peerName.isEmpty() ? (peer == null ? "" : peer) : peerName);
-            o.put("me", myName());
-            return CALL + "#" + URLEncoder.encode(o.toString(), "UTF-8").replace("+", "%20");
+            curParams = o.toString();
+            StringBuilder h = new StringBuilder("#");
+            String[][] cfg = {
+                    {"config.prejoinConfig.enabled", "false"}, {"config.prejoinPageEnabled", "false"},
+                    {"config.disableDeepLinking", "true"}, {"config.startWithAudioMuted", "false"},
+                    {"config.startWithVideoMuted", video ? "false" : "true"}, {"config.toolbarButtons", "[]"},
+                    {"config.notifications", "[]"}, {"config.disableInviteFunctions", "true"},
+                    {"config.hideConferenceSubject", "true"}, {"config.hideConferenceTimer", "true"},
+                    {"config.disableReactions", "true"}, {"config.enableClosePage", "false"},
+                    {"config.defaultLanguage", "\"en\""}, {"config.disableProfile", "true"},
+                    {"config.p2p.enabled", "true"}, {"config.connectionIndicators.disabled", "true"},
+                    {"config.requireDisplayName", "false"}, {"config.enableWelcomePage", "false"},
+                    {"interfaceConfig.SHOW_JITSI_WATERMARK", "false"}, {"interfaceConfig.MOBILE_APP_PROMO", "false"},
+                    {"interfaceConfig.DISABLE_JOIN_LEAVE_NOTIFICATIONS", "true"},
+                    {"userInfo.displayName", JSONObject.quote(myName())}};
+            for (String[] kv : cfg) {
+                if (h.length() > 1) h.append('&');
+                h.append(kv[0]).append('=').append(URLEncoder.encode(kv[1], "UTF-8").replace("+", "%20"));
+            }
+            return "https://" + Util.SERVER + "/" + room + h;
         } catch (Exception e) {
             return HOME;
+        }
+    }
+
+    /** Puts the Q Call screen (name, timer, buttons) on top of the call service page. */
+    private void injectCallScreen() {
+        try {
+            java.io.InputStream in = getAssets().open("inject.js");
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            in.close();
+            web.evaluateJavascript("window.__QP=" + curParams + ";" + bo.toString("UTF-8"), null);
+        } catch (Exception ignored) {
         }
     }
 
     class Bridge {
         @JavascriptInterface
         public String profile() {
+            if (!onHome) return "{}";
             try {
                 JSONObject o = new JSONObject();
                 o.put("name", Util.prefs(MainActivity.this).getString("name", ""));
@@ -353,16 +408,19 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void setName(String name) {
+            if (!onHome) return;
             saveName(name);
         }
 
         @JavascriptInterface
         public void setLang(String lang) {
+            if (!onHome) return;
             Util.prefs(MainActivity.this).edit().putString("lang", lang).apply();
         }
 
         @JavascriptInterface
         public void register(String name, String number) {
+            if (!onHome) return;
             Util.prefs(MainActivity.this).edit().putString("name", name).putString("number", number).apply();
             runOnUiThread(() -> {
                 startListen();
@@ -372,6 +430,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void call(String number, boolean video, String peerName) {
+            if (!onHome) return;
             final String room = Util.newRoom();
             try {
                 JSONObject o = new JSONObject();
@@ -391,6 +450,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void join(String room, boolean video, String from, String peerName) {
+            if (!onHome) return;
             sendAnswered(from, room);
             runOnUiThread(() -> startCall(from, peerName, room, video, true));
         }
@@ -424,6 +484,7 @@ public class MainActivity extends Activity {
         /** Opens Google's account picker; the result goes to window.onGoogle(). */
         @JavascriptInterface
         public void googleSignIn() {
+            if (!onHome) return;
             runOnUiThread(MainActivity.this::googleSignIn);
         }
 
@@ -435,28 +496,33 @@ public class MainActivity extends Activity {
         /** Looks for a newer release on GitHub and tells the page (window.onUpdate). */
         @JavascriptInterface
         public void checkUpdate() {
+            if (!onHome) return;
             MainActivity.this.checkUpdate();
         }
 
         /** Downloads the new APK and opens Android's install screen when it is ready. */
         @JavascriptInterface
         public void installUpdate(String url) {
+            if (!onHome) return;
             runOnUiThread(() -> startDownload(url));
         }
 
         @JavascriptInterface
         public void battery() {
+            if (!onHome) return;
             runOnUiThread(MainActivity.this::askBattery);
         }
 
         @JavascriptInterface
         public void decline(String from, String room, String text) {
+            if (!onHome) return;
             getSystemService(NotificationManager.class).cancel(ListenService.ID_CALL);
             ListenService.sendBusy(MainActivity.this, from, room, text);
         }
 
         @JavascriptInterface
         public void sendMsg(String to, String text, String id) {
+            if (!onHome) return;
             try {
                 JSONObject o = new JSONObject();
                 o.put("t", "msg");
@@ -472,6 +538,7 @@ public class MainActivity extends Activity {
         /** Tells the other phone that I opened the chat (blue ticks). */
         @JavascriptInterface
         public void markRead(String to) {
+            if (!onHome) return;
             try {
                 JSONObject o = new JSONObject();
                 o.put("t", "read");
@@ -484,11 +551,13 @@ public class MainActivity extends Activity {
         /** Plays a voice message; holding the phone to the ear switches to the earpiece. */
         @JavascriptInterface
         public void playVoice(String src) {
+            if (!onHome) return;
             runOnUiThread(() -> MainActivity.this.playVoice(src));
         }
 
         @JavascriptInterface
         public void stopVoice() {
+            if (!onHome) return;
             runOnUiThread(() -> MainActivity.this.stopVoice());
         }
 
@@ -503,6 +572,7 @@ public class MainActivity extends Activity {
         /** Saves a recorded voice message, sends it encrypted, and returns the local file for playback. */
         @JavascriptInterface
         public String sendVoice(String to, String base64, long durMs, String id) {
+            if (!onHome) return "";
             try {
                 byte[] audio = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
                 java.io.File dir = new java.io.File(getFilesDir(), "voice");
@@ -526,12 +596,14 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void clearNotes() {
+            if (!onHome) return;
             getSystemService(NotificationManager.class).cancel(ListenService.ID_INFO);
         }
 
         /** Returns calls received by the background service since the last check, then clears them. */
         @JavascriptInterface
         public String inbox() {
+            if (!onHome) return "[]";
             String v = Util.prefs(MainActivity.this).getString("inbox", "[]");
             Util.prefs(MainActivity.this).edit().putString("inbox", "[]").apply();
             return v;
@@ -539,6 +611,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void copy(String text) {
+            if (!onHome) return;
             runOnUiThread(() -> {
                 ClipboardManager cm = getSystemService(ClipboardManager.class);
                 cm.setPrimaryClip(ClipData.newPlainText("text", text));
@@ -548,6 +621,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void share(String text) {
+            if (!onHome) return;
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");
             i.putExtra(Intent.EXTRA_TEXT, text);
