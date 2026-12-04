@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     private static final String RELEASES = "https://api.github.com/repos/Abdul0952/My-app/releases/latest";
     private long downloadId = -1;
     private boolean installPending = false;
+    private android.webkit.ValueCallback<Uri[]> fileCb;
     /** Web client ID from Google Cloud (project "Video call app"). Not a secret. */
     private static final String GOOGLE_WEB_CLIENT = "32727657037-jomr64a2e7r4299rgpectkn7n7a6ufj9.apps.googleusercontent.com";
 
@@ -113,6 +114,22 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> request.grant(request.getResources()));
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("image/*");
+                    startActivityForResult(Intent.createChooser(i, "Choose photo"), 7);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
             }
         });
         web.addJavascriptInterface(new Bridge(), "Android");
@@ -216,6 +233,15 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
             need.add("android.permission.POST_NOTIFICATIONS");
         if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 1);
+        if (Build.VERSION.SDK_INT >= 34 && !Util.prefs(this).getBoolean("fsiAsked", false)
+                && !getSystemService(NotificationManager.class).canUseFullScreenIntent()) {
+            Util.prefs(this).edit().putBoolean("fsiAsked", true).apply();
+            try {
+                Toast.makeText(this, "Allow full-screen calls so incoming calls show like a phone call", Toast.LENGTH_LONG).show();
+                startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void startListen() {
@@ -257,6 +283,11 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "{}";
             }
+        }
+
+        @JavascriptInterface
+        public void setName(String name) {
+            saveName(name);
         }
 
         @JavascriptInterface
@@ -368,6 +399,29 @@ public class MainActivity extends Activity {
                 o.put("text", text);
                 Util.send(to, o);
             } catch (Exception ignored) {
+            }
+        }
+
+        /** Saves a recorded voice message, sends it encrypted, and returns the local file for playback. */
+        @JavascriptInterface
+        public String sendVoice(String to, String base64, long durMs) {
+            try {
+                byte[] audio = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                java.io.File dir = new java.io.File(getFilesDir(), "voice");
+                dir.mkdirs();
+                java.io.File f = new java.io.File(dir, "out_" + System.currentTimeMillis() + ".webm");
+                java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                fo.write(audio);
+                fo.close();
+                JSONObject o = new JSONObject();
+                o.put("t", "voice");
+                o.put("from", Util.prefs(MainActivity.this).getString("number", ""));
+                o.put("name", myName());
+                o.put("dur", durMs);
+                Util.sendVoice(to, o, audio);
+                return "file://" + f.getAbsolutePath();
+            } catch (Exception e) {
+                return "";
             }
         }
 
@@ -608,6 +662,21 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Could not open the installer", Toast.LENGTH_LONG).show();
         }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == 7 && fileCb != null) {
+            Uri u = (res == RESULT_OK && data != null) ? data.getData() : null;
+            fileCb.onReceiveValue(u == null ? null : new Uri[]{u});
+            fileCb = null;
+        }
+    }
+
+    /** Saves the name the user typed on the profile screen. */
+    void saveName(String name) {
+        if (name != null && !name.trim().isEmpty()) Util.prefs(this).edit().putString("name", name.trim()).apply();
     }
 
     @Override
