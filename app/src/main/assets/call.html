@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1240;color:#fff;fon
 #cover.gone{opacity:0;pointer-events:none}
 .lbl{margin-top:96px;font-size:15px;color:#c4b5fd;letter-spacing:.2px}
 .nm{font-size:30px;font-weight:700;margin:6px 24px 0;text-align:center;line-height:1.3}
-.ring{position:relative;width:176px;height:176px;margin-top:84px}
+.ring{position:relative;width:176px;height:176px;margin-top:84px;flex:none}
 .ring span{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(240,171,252,.45);animation:rip 2.6s ease-out infinite}
 .ring span:nth-child(2){animation-delay:.85s}.ring span:nth-child(3){animation-delay:1.7s}
 #cover.live .ring span{display:none}
@@ -34,6 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1240;color:#fff;fon
 #msg{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 16px;border-radius:16px;font-size:14px;opacity:0;transition:opacity .3s;white-space:nowrap}
 #msg.show{opacity:1}
 #peek{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);white-space:nowrap;z-index:5;font-size:13px;color:#f0abfc;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:7px 14px}
+#log{margin:10px 14px 0;max-height:150px;overflow:auto;font-size:10.5px;line-height:1.35;white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,.35);border-radius:12px;padding:8px 10px;color:#e9d5ff;text-align:left;align-self:stretch}
 #err{margin:10px 28px 0;font-size:12.5px;color:#fda4af;text-align:center;word-break:break-word}
 </style>
 </head>
@@ -46,6 +47,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1240;color:#fff;fon
   <div class="ring"><span></span><span></span><span></span><div class="av" id="av"></div></div>
   <div class="tm" id="tm"></div>
   <div id="err"></div>
+  <pre id="log" class="hide"></pre>
 </div>
 <button id="peek" class="hide">Taking long? Tap to see what's happening</button>
 
@@ -118,6 +120,11 @@ $('bspk').onclick = () => { spk = !spk; A.speaker(spk); render(); toast(spk ? 'S
 
 // Diagnostics: if joining takes too long, let the user see the call service screen behind the cover.
 setTimeout(() => { if (!joined) { $('tm').textContent = out ? 'Still ringing…' : 'Still connecting…'; $('peek').classList.remove('hide'); } }, 15000);
+// Show the last messages from the call service so the cause can be found (screenshot this).
+setTimeout(() => {
+  const show = () => { if (joined || !A.logs) return; const L = String(A.logs() || '').trim().split('\n').filter(x => !/^L: /.test(x)).slice(-8).join('\n'); $('log').textContent = L || 'No messages from the call service'; $('log').classList.remove('hide'); };
+  show(); const h = setInterval(() => { if (joined) { clearInterval(h); $('log').classList.add('hide'); } else show(); }, 3000);
+}, 20000);
 $('peek').onclick = () => { peeking = !peeking; $('peek').textContent = peeking ? 'Back to call screen' : "Taking long? Tap to see what's happening"; render(); };
 function showErr(t) { $('err').textContent = t; }
 // Nobody answered: give up after a minute, like a normal phone.

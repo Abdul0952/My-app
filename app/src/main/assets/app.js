@@ -27,8 +27,26 @@ const isMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((s || '').trim());
 const ident = s => (s || '').includes('@') ? s.trim().toLowerCase() : digits(s);
 const key = s => { if ((s || '').includes('@')) return s.trim().toLowerCase(); const d = digits(s); return d.length > 9 ? d.slice(-9) : d; };
 const valid = s => isMail(s) || digits(s).length >= 9;
+// Guest = can look around the app; calls and messages need Google sign-in.
 const isGuest = () => !!store.get('guest', 0);
-const showId = n => (n || '').includes('@') ? n : digits(n).replace(/(\d{3})(?=\d)/g, '$1 ');
+const showId = n => n || '';
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+// Message ticks: 0 = waiting (clock), 1 = sent ✓, 2 = delivered ✓✓, 3 = seen (blue ✓✓)
+const TICK = st => st >= 2
+  ? `<svg class="tk${st >= 3 ? ' rd' : ''}" width="17" height="11" viewBox="0 0 17 11" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6l3 3 6-7.5M7.5 8.6l.9.9 6-7.5"/></svg>`
+  : st === 1 ? '<svg class="tk" width="12" height="11" viewBox="0 0 12 11" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6l3 3 6-7.5"/></svg>'
+  : '<svg class="tk" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+function needLogin() {
+  if (!isGuest()) return false;
+  $('cfmic').innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  $('cfm').querySelector('h3').textContent = 'Sign in needed';
+  $('cfmtext').textContent = 'You are in guest mode. Sign in with Google to call, message and add contacts.';
+  $('cfmyes').textContent = 'Sign in'; $('cfmno').textContent = 'Later';
+  PENDING = { login: true }; $('cfm').classList.remove('hide');
+  return true;
+}
+function resetCfm() { $('cfm').querySelector('h3').textContent = 'Ready to call?'; $('cfmyes').textContent = 'Yes, call'; $('cfmno').textContent = 'Not now'; }
+function goLogin() { ['main', 'pset', 'chat'].forEach(x => $(x).classList.add('hide')); OPEN = null; $('reg').classList.remove('hide'); }
 const color = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 const initial = s => ((s || '?').trim().charAt(0) || '?').toUpperCase();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -91,7 +109,8 @@ function renderAll() { renderHeader(); renderChats(); renderCalls(); renderSetti
 
 function renderHeader() {
   const p = profile();
-  $('mename').textContent = p.name || ''; $('menum').textContent = (isGuest() ? 'Guest ID: ' : '') + showId(p.number); setAv($('meav'), p.name, myPhoto());
+  if (isGuest()) { $('mename').textContent = 'Guest'; $('menum').textContent = 'Not signed in'; setAv($('meav'), 'G', ''); return; }
+  $('mename').textContent = p.name || ''; $('menum').textContent = p.number || ''; setAv($('meav'), p.name, myPhoto());
 }
 
 function preview(k) {
@@ -154,8 +173,9 @@ function renderBadges() {
 
 function renderSettings() {
   const p = profile();
-  $('pname').textContent = p.name || ''; $('pnum').textContent = (isGuest() ? 'Guest ID: ' : '') + showId(p.number); setAv($('pav'), p.name, myPhoto());
-  $('sAcc').textContent = isGuest() ? 'You are using a guest account' : (p.number || '');
+  if (isGuest()) { $('pname').textContent = 'Guest'; $('pnum').textContent = 'Sign in to call and message'; setAv($('pav'), 'G', ''); }
+  else { $('pname').textContent = p.name || ''; $('pnum').textContent = p.number || ''; setAv($('pav'), p.name, myPhoto()); }
+  $('sAcc').textContent = isGuest() ? 'You are in guest mode' : (p.number || '');
   $('sSwT').textContent = isGuest() ? 'Sign in with Google' : 'Switch Google account';
   $('ver').textContent = 'Q Call v' + (A.version ? A.version() : '');
 }
@@ -168,9 +188,11 @@ function delContact(k) {
 // ---------- calling ----------
 let PENDING = null;
 function call(num, video) {
+  if (needLogin()) return;
+  resetCfm();
   const p = profile();
   $('derr').textContent = '';
-  if (!valid(num)) { $('derr').textContent = 'Type a Gmail address or a 9-digit Guest ID'; return; }
+  if (!valid(num)) { $('derr').textContent = 'Type the full Gmail address, e.g. name@gmail.com'; return; }
   if (key(num) === key(p.number)) { $('derr').textContent = 'This is your own account'; return; }
   const c = findC(key(num)); const name = c ? c.name : ident(num);
   PENDING = { num: ident(num), video, name };
@@ -180,6 +202,7 @@ function call(num, video) {
 }
 function placeCall() {
   const o = PENDING; PENDING = null; $('cfm').classList.add('hide'); if (!o) return;
+  if (o.login) { resetCfm(); goLogin(); return; }
   ensureContact('', o.num);
   pushChat(key(o.num), { sys: o.video ? 'outV' : 'outA', time: Date.now() });
   $('q').value = '';
@@ -189,10 +212,19 @@ function placeCall() {
 // ---------- chat ----------
 let OPEN = null;
 function openChat(k) {
-  OPEN = k; const u = unread(); delete u[k]; store.set('unread', u); A.clearNotes();
+  OPEN = k; const u = unread(); const had = u[k]; delete u[k]; store.set('unread', u); A.clearNotes();
+  if (had) sendRead(k);
   $('chat').classList.remove('hide'); renderChat();
 }
-function closeChat() { OPEN = null; $('chat').classList.add('hide'); renderAll(); }
+function sendRead(k) { const c = findC(k); if (c && A.markRead && !isGuest()) A.markRead(c.number); }
+function setTick(k, id, st) {
+  const c = chatOf(k); let ch = false;
+  c.forEach(m => { if (m.me && m.id && (id ? m.id === id : true) && (m.st || 0) < st) { m.st = st; ch = true; } });
+  if (ch) { store.set('chat:' + k, c); if (OPEN === k) renderChat(); }
+}
+// Native: the message server accepted my message (first tick).
+window.onTick = function (to, id, st) { setTick(key(to), id, st); };
+function closeChat() { if (window.Android && A.stopVoice) A.stopVoice(); OPEN = null; $('chat').classList.add('hide'); renderAll(); }
 function renderChat() {
   const c = findC(OPEN) || { name: OPEN, number: OPEN };
   $('chname').textContent = c.name; $('chnum').textContent = c.number;
@@ -204,8 +236,8 @@ function renderChat() {
     if (day !== lastDay) { lastDay = day; const d = when(m.time); sep = `<div class="sys">${/:/.test(d) ? 'Today' : d}</div>`; }
     return sep + (m.sys
       ? `<div class="sys" style="${m.sys.startsWith('missed') ? 'color:#fda4af' : ''}">${m.sys.endsWith('V') ? '🎥' : '📞'} ${esc(SYS[m.sys])} · ${hm(m.time)}</div>`
-      : m.voice ? `<div class="m ${m.me ? 'me' : 'them'}"><div class="vm" data-src="${esc(m.voice)}"><button class="vp">${PLAY}</button><div class="vbar"><i></i></div><span class="vd">${mmss(m.dur || 0)}</span></div><time>${hm(m.time)}</time></div>`
-      : `<div class="m ${m.me ? 'me' : 'them'}">${esc(m.text).replace(/\n/g, '<br>')}<time>${hm(m.time)}</time></div>`);
+      : m.voice ? `<div class="m ${m.me ? 'me' : 'them'}"><div class="vm" data-src="${esc(m.voice)}"><button class="vp">${PLAY}</button><div class="vbar"><i></i></div><span class="vd">${mmss(m.dur || 0)}</span></div><time>${hm(m.time)}${m.me && m.id ? TICK(m.st || 0) : ''}</time></div>`
+      : `<div class="m ${m.me ? 'me' : 'them'}">${esc(m.text).replace(/\n/g, '<br>')}<time>${hm(m.time)}${m.me && m.id ? TICK(m.st || 0) : ''}</time></div>`);
   }).join('') : `<div class="sys">No messages yet. Say salaam! 👋</div>`;
   $('msgs').scrollTop = 1e9;
   $('msgs').querySelectorAll('.vm').forEach(v => v.querySelector('.vp').onclick = () => playVoice(v));
@@ -213,8 +245,10 @@ function renderChat() {
 function sendText() {
   const t = $('mtext').value.trim(); if (!t || !OPEN) return;
   const c = findC(OPEN); if (!c) return;
-  A.sendMsg(c.number, t);
-  pushChat(OPEN, { me: true, text: t, time: Date.now() });
+  if (needLogin()) return;
+  const id = newId();
+  pushChat(OPEN, { me: true, text: t, time: Date.now(), id, st: 0 });
+  A.sendMsg(c.number, t, id);
   $('mtext').value = ''; $('mtext').oninput(); renderChat();
 }
 
@@ -225,7 +259,10 @@ window.onInbox = function () {
   if (!items.length) return;
   items.forEach(e => {
     const k = key(e.number); if (!k) return;
+    if (e.kind === 'ack') { setTick(k, e.id, 2); return; }
+    if (e.kind === 'read') { setTick(k, '', 3); return; }
     ensureContact(e.name, e.number);
+    if ((e.kind === 'msg' || e.kind === 'voice') && OPEN === k) sendRead(k);
     if (e.kind === 'voice') { pushChat(k, { me: false, voice: e.file, dur: e.dur, time: e.time || Date.now() }); bumpUnread(k); }
     else if (e.kind === 'msg') { pushChat(k, { me: false, text: e.text, time: e.time || Date.now() }); bumpUnread(k); }
     else if (e.kind === 'missed') { pushChat(k, { sys: e.video ? 'missedV' : 'missedA', time: e.time || Date.now() }); bumpUnread(k); }
@@ -287,6 +324,7 @@ const PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path
 const mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 let player = null, playingEl = null;
 function playVoice(v) {
+  if (window.Android && A.playVoice) { A.playVoice(v.dataset.src); return; }
   if (playingEl === v && player && !player.paused) { player.pause(); return; }
   if (player) { player.pause(); if (playingEl) playingEl.querySelector('.vp').innerHTML = PLAY; }
   player = new Audio(v.dataset.src); playingEl = v;
@@ -296,6 +334,15 @@ function playVoice(v) {
   player.onended = () => { btn.innerHTML = PLAY; bar.style.width = '0'; };
   player.play().then(() => { btn.innerHTML = PAUSE; }).catch(() => {});
 }
+// Native player progress (speaker, or earpiece when the phone is at the ear).
+window.onVoice = function (src, state, pos, dur) {
+  document.querySelectorAll('.vm').forEach(v => {
+    if (v.dataset.src !== src) return;
+    const bar = v.querySelector('.vbar i'), btn = v.querySelector('.vp'), d = v.querySelector('.vd');
+    if (state === 'play') { btn.innerHTML = PAUSE; if (dur > 0) bar.style.width = (pos / dur * 100) + '%'; d.textContent = mmss(pos); }
+    else { btn.innerHTML = PLAY; bar.style.width = '0'; }
+  });
+};
 let rec = null, recChunks = [], recStart = 0, recTimer = null, recStream = null;
 function recUI(on) {
   $('txbox').classList.toggle('hide', on); $('rec').classList.toggle('hide', !on);
@@ -303,6 +350,7 @@ function recUI(on) {
   if (on) $('msend').classList.remove('hide');
 }
 async function startRec() {
+  if (needLogin()) return;
   try {
     recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const type = window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
@@ -323,8 +371,9 @@ function stopRec(send) {
     const fr = new FileReader();
     fr.onload = () => {
       const b64 = String(fr.result).split(',')[1];
-      const path = A.sendVoice(c.number, b64, dur);
-      pushChat(OPEN, { me: true, voice: path, dur, time: Date.now() }); renderChat();
+      const id = newId();
+      const path = A.sendVoice(c.number, b64, dur, id);
+      pushChat(OPEN, { me: true, voice: path, dur, time: Date.now(), id, st: 0 }); renderChat();
     };
     fr.readAsDataURL(new Blob(recChunks, { type: 'audio/webm' }));
   };
@@ -373,13 +422,14 @@ window.goBack = function () {
   if (!$('dlg').classList.contains('hide')) { $('dlg').classList.add('hide'); return true; }
   if (!$('qr').classList.contains('hide')) { $('qr').classList.add('hide'); return true; }
   if (OPEN) { closeChat(); return true; }
-  if (!$('reg').classList.contains('hide') && profile().number) { showMain(); return true; }
+  if (!$('reg').classList.contains('hide') && (profile().number || isGuest())) { showMain(); return true; }
   if (!$('pset').classList.contains('hide') && store.get('profileDone', 0)) { $('pset').classList.add('hide'); showMain(); return true; }
   if (!$('main').classList.contains('hide') && TAB !== 'tChats') { setTab('tChats'); return true; }
   return false;
 };
 
 // ---------- wiring ----------
+(() => { const st = document.createElement('style'); st.textContent = '.tk{display:inline-block;vertical-align:-1px;margin-left:4px;stroke:rgba(255,255,255,.8)}.tk.rd{stroke:#67e8f9;stroke-width:2.2}'; document.head.appendChild(st); })();
 function openNewContact(num) { $('cname').value = ''; $('cnum').value = num || ''; $('cerr').textContent = ''; $('dlg').classList.remove('hide'); }
 function share() { const p = profile(); A.share(`📞 Install the "Q Call" app and call me for free (video and voice).\nThen add me: ${showId(p.number)}\n\nDownload:\n${APK}`); }
 
@@ -395,28 +445,24 @@ $('dv').innerHTML = I.video('#f0abfc'); $('da').innerHTML = I.phone('#6ee7b7'); 
 $('dv').onclick = () => call($('q').value, true);
 $('da').onclick = () => call($('q').value, false);
 $('dsave').onclick = () => openNewContact(ident($('q').value));
-$('fab').onclick = () => openNewContact(valid($('q').value) ? ident($('q').value) : '');
+$('fab').onclick = () => needLogin() || openNewContact(valid($('q').value) ? ident($('q').value) : '');
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 $('ccancel').onclick = () => $('dlg').classList.add('hide');
 $('dlg').onclick = e => { if (e.target.id === 'dlg') $('dlg').classList.add('hide'); };
 $('csave').onclick = () => {
+  if (isGuest()) { $('dlg').classList.add('hide'); needLogin(); return; }
   const n = $('cname').value.trim(), m = ident($('cnum').value);
-  if (!n || !valid(m)) { $('cerr').textContent = 'Type a name and a Gmail address or Guest ID'; return; }
+  if (!n || !valid(m)) { $('cerr').textContent = 'Type a name and a full Gmail address'; return; }
   const L = contacts().filter(c => key(c.number) !== key(m));
   L.unshift({ name: n, number: m, last: Date.now() }); saveContacts(L);
   $('dlg').classList.add('hide'); $('q').value = ''; renderAll();
 };
 $('share').onclick = share; $('sInvite').onclick = share;
 $('updB').onclick = doUpdate; $('sUpd').onclick = doUpdate; $('rUpd').onclick = doUpdate;
-// Guest: no Google account, gets a random 9-digit Guest ID that friends can call.
-$('guestbtn').onclick = () => {
-  const p = profile();
-  let id = (isGuest() && digits(p.number).length >= 9) ? digits(p.number) : String(100000000 + Math.floor(Math.random() * 900000000));
-  store.set('guest', 1); A.register(p.account === 'google' ? '' : (p.name || ''), id);
-  openProfile(true);
-};
+// Guest: look around without signing in.
+$('guestbtn').onclick = () => { store.set('guest', 1); showMain(); };
 $('sBat').onclick = () => A.battery && A.battery();
-$('sSwitch').onclick = () => { $('main').classList.add('hide'); $('reg').classList.remove('hide'); };
+$('sSwitch').onclick = goLogin;
 $('chback').onclick = closeChat;
 $('chv').onclick = () => { const c = findC(OPEN); if (c) call(c.number, true); };
 $('cha').onclick = () => { const c = findC(OPEN); if (c) call(c.number, false); };
@@ -424,8 +470,8 @@ $('msend').onclick = () => { if (rec) stopRec(true); else sendText(); };
 $('mic').onclick = startRec;
 $('rcancel').onclick = () => stopRec(false);
 $('mtext').oninput = () => { const t = !!$('mtext').value.trim(); $('msend').classList.toggle('hide', !t); $('mic').classList.toggle('hide', t); };
-$('edit').onclick = () => openProfile(false);
-$('cfmno').onclick = () => { PENDING = null; $('cfm').classList.add('hide'); };
+$('edit').onclick = () => isGuest() ? goLogin() : openProfile(false);
+$('cfmno').onclick = () => { PENDING = null; $('cfm').classList.add('hide'); resetCfm(); };
 $('cfmyes').onclick = placeCall;
 $('cfm').onclick = e => { if (e.target.id === 'cfm') { PENDING = null; $('cfm').classList.add('hide'); } };
 $('inno').onclick = () => declineWith('');
@@ -441,8 +487,10 @@ window.addEventListener('hashchange', checkHash);
 
 (function init() {
   A.setLang('en');
+  const nt = document.querySelector('#reg .note'); if (nt) nt.innerHTML = 'Friends call you on your Gmail address.<br>Guest mode lets you look around; sign in to call and message.';
+  $('guestbtn').querySelector('span').textContent = 'Continue as guest';
   const p = profile();
-  if (p.number && (p.account === 'google' || isGuest())) { if (store.get('profileDone', 0)) showMain(); else openProfile(true); } else $('reg').classList.remove('hide');
+  if (p.number && p.account === 'google' && !isGuest()) { if (store.get('profileDone', 0)) showMain(); else openProfile(true); } else if (isGuest()) showMain(); else $('reg').classList.remove('hide');
   window.onInbox();
   setInterval(window.onInbox, 4000);
   checkHash();
