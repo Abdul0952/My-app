@@ -1,7 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
-    <path android:fillColor="#0E5A3A" android:pathData="M126,16h260a110,110 0 0 1 110,110v260a110,110 0 0 1 -110,110h-260a110,110 0 0 1 -110,-110v-260a110,110 0 0 1 110,-110z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M140,160h150a40,40 0 0 1 40,40v112a40,40 0 0 1 -40,40h-150a40,40 0 0 1 -40,-40v-112a40,40 0 0 1 40,-40z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M330,226L420,176L420,336L330,286z"/>
-    <path android:fillColor="#25D366" android:pathData="M215,226a25,25 0 1 1 0,50a25,25 0 1 1 0,-50z"/>
+<!-- Q Call icon: purple-pink gradient, frosted-glass circle, white Q, small phone badge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:pathData="M126,16h260a110,110 0 0 1 110,110v260a110,110 0 0 1 -110,110h-260a110,110 0 0 1 -110,-110v-260a110,110 0 0 1 110,-110z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="16" android:startY="16" android:endX="496" android:endY="496">
+                <item android:offset="0" android:color="#FF7C3AED"/>
+                <item android:offset="0.55" android:color="#FFA21CAF"/>
+                <item android:offset="1" android:color="#FFEC4899"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M126,16h260a110,110 0 0 1 110,110v260a110,110 0 0 1 -110,110h-260a110,110 0 0 1 -110,-110v-260a110,110 0 0 1 110,-110z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="130" android:centerY="80" android:gradientRadius="400">
+                <item android:offset="0" android:color="#55FFFFFF"/>
+                <item android:offset="1" android:color="#00FFFFFF"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- glass circle -->
+    <path android:fillColor="#33FFFFFF" android:strokeColor="#8CFFFFFF" android:strokeWidth="6"
+        android:pathData="M256,88a168,168 0 1 1 0,336a168,168 0 1 1 0,-336z"/>
+    <!-- Q -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="44"
+        android:pathData="M248,154a92,92 0 1 1 0,184a92,92 0 1 1 0,-184z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="44" android:strokeLineCap="round"
+        android:pathData="M268,294L350,348"/>
+    <!-- phone badge -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M366,104a48,48 0 1 1 0,96a48,48 0 1 1 0,-96z"/>
+    <group android:translateX="335" android:translateY="121" android:scaleX="2.6" android:scaleY="2.6">
+        <path android:fillColor="#FF9333EA" android:pathData="M20,15.5c-1.2,0 -2.4,-0.2 -3.6,-0.6 -0.3,-0.1 -0.7,0 -1,0.2l-2.2,2.2a15,15 0,0 1,-6.6 -6.6l2.2,-2.2c0.3,-0.3 0.4,-0.7 0.2,-1A11.4,11.4 0,0 1,8.5 4c0,-0.6 -0.4,-1 -1,-1H4c-0.6,0 -1,0.4 -1,1 0,9.4 7.6,17 17,17 0.6,0 1,-0.4 1,-1v-3.5c0,-0.6 -0.4,-1 -1,-1z"/>
+    </group>
 </vector>

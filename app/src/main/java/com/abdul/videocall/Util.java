@@ -77,6 +77,47 @@ public class Util {
         return new String(c.doFinal(in, 12, in.length - 12), StandardCharsets.UTF_8);
     }
 
+    public static byte[] encryptBytes(String code, byte[] plain) throws Exception {
+        byte[] iv = new byte[12];
+        RND.nextBytes(iv);
+        Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(Cipher.ENCRYPT_MODE, key(code), new GCMParameterSpec(128, iv));
+        byte[] ct = c.doFinal(plain);
+        byte[] out = new byte[iv.length + ct.length];
+        System.arraycopy(iv, 0, out, 0, iv.length);
+        System.arraycopy(ct, 0, out, iv.length, ct.length);
+        return out;
+    }
+
+    public static byte[] decryptBytes(String code, byte[] in) throws Exception {
+        Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(Cipher.DECRYPT_MODE, key(code), new GCMParameterSpec(128, in, 0, 12));
+        return c.doFinal(in, 12, in.length - 12);
+    }
+
+    /** Sends an encrypted voice message: the audio is an attachment, the details travel in the message text. */
+    public static void sendVoice(final String code, final JSONObject meta, final byte[] audio) {
+        new Thread(() -> {
+            try {
+                byte[] body = encryptBytes(code, audio);
+                HttpURLConnection con = (HttpURLConnection) new URL(NTFY + topic(code)).openConnection();
+                con.setRequestMethod("PUT");
+                con.setConnectTimeout(20000);
+                con.setReadTimeout(60000);
+                con.setDoOutput(true);
+                con.setRequestProperty("X-Filename", "voice.bin");
+                con.setRequestProperty("X-Message", encrypt(code, meta.toString()));
+                con.setFixedLengthStreamingMode(body.length);
+                OutputStream os = con.getOutputStream();
+                os.write(body);
+                os.close();
+                con.getResponseCode();
+                con.disconnect();
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
     /** Sends an encrypted message to the phone registered with this number. */
     public static void send(final String code, final JSONObject msg) {
         new Thread(() -> {

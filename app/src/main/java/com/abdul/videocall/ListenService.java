@@ -24,6 +24,7 @@ public class ListenService extends Service {
     static final String CH_LISTEN = "listen";
     static final String CH_CALL = "calls_ring";
     static final String CH_INFO = "calls_info";
+    static final String CH_MSG = "qcall_messages";
     static final int ID_LISTEN = 1;
     static final int ID_CALL = 2;
     static final int ID_INFO = 3;
@@ -35,10 +36,10 @@ public class ListenService extends Service {
     public void onCreate() {
         super.onCreate();
         NotificationManager nm = getSystemService(NotificationManager.class);
-        NotificationChannel l = new NotificationChannel(CH_LISTEN, "Listening / سننا", NotificationManager.IMPORTANCE_MIN);
+        NotificationChannel l = new NotificationChannel(CH_LISTEN, "Ready for calls", NotificationManager.IMPORTANCE_MIN);
         l.setShowBadge(false);
         nm.createNotificationChannel(l);
-        NotificationChannel c = new NotificationChannel(CH_CALL, "Incoming calls / آنے والی کالیں", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel c = new NotificationChannel(CH_CALL, "Incoming calls", NotificationManager.IMPORTANCE_HIGH);
         Uri ring = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
         c.setSound(ring, new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
@@ -47,8 +48,12 @@ public class ListenService extends Service {
         c.setVibrationPattern(new long[]{0, 800, 600, 800, 600});
         c.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(c);
-        NotificationChannel i = new NotificationChannel(CH_INFO, "Missed and declined / مسڈ کالیں", NotificationManager.IMPORTANCE_DEFAULT);
+        NotificationChannel i = new NotificationChannel(CH_INFO, "Missed calls", NotificationManager.IMPORTANCE_DEFAULT);
         nm.createNotificationChannel(i);
+        // Messages: high importance so they drop down from the top of the screen (normal phone sound).
+        NotificationChannel m = new NotificationChannel(CH_MSG, "Messages", NotificationManager.IMPORTANCE_HIGH);
+        m.enableVibration(true);
+        nm.createNotificationChannel(m);
     }
 
     @Override
@@ -142,7 +147,24 @@ public class ListenService extends Service {
             if ("msg".equals(t)) {
                 m.put("time", evTime * 1000);
                 remember(m, "msg");
-                info(m.optString("name", Util.t(this, "someone")), m.optString("text"));
+                info(CH_MSG, m.optString("name", Util.t(this, "someone")), m.optString("text"));
+                MainActivity.remote("inbox");
+                return;
+            }
+            if ("voice".equals(t)) {
+                JSONObject att = ev.optJSONObject("attachment");
+                if (att == null) return;
+                byte[] audio = Util.decryptBytes(myNumber, download(att.optString("url")));
+                java.io.File dir = new java.io.File(getFilesDir(), "voice");
+                dir.mkdirs();
+                java.io.File f = new java.io.File(dir, "in_" + evId + ".webm");
+                java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                fo.write(audio);
+                fo.close();
+                m.put("time", evTime * 1000);
+                m.put("file", "file://" + f.getAbsolutePath());
+                remember(m, "voice");
+                info(CH_MSG, m.optString("name", Util.t(this, "someone")), "🎤 Voice message");
                 MainActivity.remote("inbox");
                 return;
             }
@@ -154,7 +176,7 @@ public class ListenService extends Service {
                 if (ringingRoom != null && ringingRoom.equals(m.optString("room"))) {
                     String who = ringingName;
                     stopRinging();
-                    info(Util.t(this, "missed"), who);
+                    info(CH_INFO, Util.t(this, "missed"), who);
                     markMissed(m.optString("room"));
                 }
                 MainActivity.remote("end:" + m.optString("room"));
@@ -166,7 +188,7 @@ public class ListenService extends Service {
                     remember(m, "msg");
                     MainActivity.remote("inbox");
                 }
-                info(m.optString("name", Util.t(this, "someone")), txt.isEmpty() ? Util.t(this, "busy") : txt);
+                info(txt.isEmpty() ? CH_INFO : CH_MSG, m.optString("name", Util.t(this, "someone")), txt.isEmpty() ? Util.t(this, "busy") : txt);
             } else if ("ans".equals(t)) {
                 MainActivity.remote("ans");
             }
@@ -187,6 +209,8 @@ public class ListenService extends Service {
             e.put("kind", kind);
             e.put("text", m.optString("text", ""));
             e.put("time", m.optLong("time", System.currentTimeMillis()));
+            e.put("file", m.optString("file", ""));
+            e.put("dur", m.optLong("dur", 0));
             a.put(e);
             while (a.length() > 50) a.remove(0);
             p.edit().putString("inbox", a.toString()).apply();
@@ -207,10 +231,24 @@ public class ListenService extends Service {
         }
     }
 
-    private void info(String title, String text) {
+    private static byte[] download(String url) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(60000);
+        java.io.InputStream in = c.getInputStream();
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        in.close();
+        c.disconnect();
+        return bo.toByteArray();
+    }
+
+    private void info(String channel, String title, String text) {
         PendingIntent open = PendingIntent.getActivity(this, 11, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(this, CH_INFO)
+        Notification n = new Notification.Builder(this, channel)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
                 .setContentText(text == null ? "" : text)
