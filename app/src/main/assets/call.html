@@ -33,6 +33,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1240;color:#fff;fon
 .hide{display:none!important}
 #msg{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 16px;border-radius:16px;font-size:14px;opacity:0;transition:opacity .3s;white-space:nowrap}
 #msg.show{opacity:1}
+#peek{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);white-space:nowrap;z-index:5;font-size:13px;color:#f0abfc;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:7px 14px}
+#err{margin:10px 28px 0;font-size:12.5px;color:#fda4af;text-align:center;word-break:break-word}
 </style>
 </head>
 <body>
@@ -43,7 +45,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1240;color:#fff;fon
   <div class="nm" id="nm"></div>
   <div class="ring"><span></span><span></span><span></span><div class="av" id="av"></div></div>
   <div class="tm" id="tm"></div>
+  <div id="err"></div>
 </div>
+<button id="peek" class="hide">Taking long? Tap to see what's happening</button>
 
 <div id="top" class="hide"><div class="pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b id="pn"></b><span id="ptm">00:00</span></div></div>
 
@@ -73,7 +77,7 @@ const IC = {
 };
 
 const out = !!P.out, isVideo = !!P.video;
-let mic = true, cam = isVideo, spk = isVideo, joined = false, videoMode = isVideo, t0 = 0, others = 0, api = null;
+let peeking = false, mic = true, cam = isVideo, spk = isVideo, joined = false, videoMode = isVideo, t0 = 0, others = 0, api = null;
 
 $('nm').textContent = P.name || '';
 $('pn').textContent = P.name || '';
@@ -91,7 +95,7 @@ function render() {
   $('bmic').innerHTML = mic ? IC.mic : IC.micOff; $('bmic').classList.toggle('on', !mic);
   $('bspk').innerHTML = IC.spk; $('bspk').classList.toggle('on', spk);
   $('bflip').classList.toggle('hide', !cam);
-  const showCover = !joined || !videoMode;
+  const showCover = (!joined || !videoMode) && !peeking;
   $('cover').classList.toggle('gone', !showCover);
   $('cover').classList.toggle('live', joined);
   $('top').classList.toggle('hide', showCover);
@@ -103,7 +107,7 @@ setInterval(() => {
 
 function connected() {
   if (joined) return;
-  joined = true; t0 = Date.now(); A.connected(); render();
+  joined = true; peeking = false; $('peek').classList.add('hide'); $('err').textContent = ''; t0 = Date.now(); A.connected(); render();
 }
 
 $('bend').onclick = () => { try { api && api.dispose(); } catch (e) {} A.hangup(); };
@@ -112,6 +116,10 @@ $('bcam').onclick = () => { if (api) api.executeCommand('toggleVideo'); else { c
 $('bflip').onclick = () => { if (api) api.executeCommand('toggleCamera'); };
 $('bspk').onclick = () => { spk = !spk; A.speaker(spk); render(); toast(spk ? 'Speaker on' : 'Speaker off'); };
 
+// Diagnostics: if joining takes too long, let the user see the call service screen behind the cover.
+setTimeout(() => { if (!joined) { $('tm').textContent = out ? 'Still ringing…' : 'Still connecting…'; $('peek').classList.remove('hide'); } }, 15000);
+$('peek').onclick = () => { peeking = !peeking; $('peek').textContent = peeking ? 'Back to call screen' : "Taking long? Tap to see what's happening"; render(); };
+function showErr(t) { $('err').textContent = t; }
 // Nobody answered: give up after a minute, like a normal phone.
 if (out) setTimeout(() => { if (!joined) { toast('No answer'); setTimeout(() => A.hangup(), 1200); } }, 60000);
 
@@ -139,6 +147,9 @@ function start() {
   api.on('audioMuteStatusChanged', e => { mic = !e.muted; render(); });
   api.on('videoMuteStatusChanged', e => { cam = !e.muted; if (cam) videoMode = true; render(); });
   api.on('readyToClose', () => A.hangup());
+  api.on('errorOccurred', e => { try { const x = e && (e.error || e); showErr('Error: ' + (x.name || '') + ' ' + (x.message || '')); } catch (_) {} });
+  api.on('cameraError', e => showErr('Camera problem: ' + (e && (e.message || e.type) || '')));
+  api.on('micError', e => showErr('Microphone problem: ' + (e && (e.message || e.type) || '') + ' (close other calls using the mic)'));
 }
 
 render();
