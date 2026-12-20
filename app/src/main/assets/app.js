@@ -60,6 +60,16 @@ function message(b, r, i) {
   const x = BODY[i % 5];
   return `السلام علیکم ${n}\nمیں عبدالقدوس، مدینہ منورہ سے، الشیخ ریزرویشن کی طرف سے۔\n${x[0]}\n\nAssalam o Alaikum ${n}\nI am Abdul Quddus from Madinah, Al Sheikh Reservation.\n${x[1]}`;
 }
+function templates(b, r, i) {
+  const n = r.short || r.name || '';
+  const T = [['First message', message(b, r, i)]];
+  if (b.builtin !== 'travel') return T;
+  T.push(['Group invite', `السلام علیکم ${n}\nمیں آپ کے لیے ہماری ٹیم کے ساتھ ایک واٹس ایپ گروپ بنا رہا ہوں۔ جب ایڈ کروں تو آپ کا جو بھی سوال یا کنسرن ہو، وہاں پوچھ لیجیے گا۔\nعبدالقدوس – الشیخ ریزرویشن\n\nAssalam o Alaikum ${n}\nI am making a WhatsApp group for you with our team. When I add you, please ask any questions or concerns you have there.\nAbdul Quddus – Al Sheikh Reservation`]);
+  T.push(['Welcome (in group)', `السلام علیکم ${n}، الشیخ ریزرویشن کے گروپ میں خوش آمدید۔\nاس گروپ میں ہماری ٹیم موجود ہے۔ مکہ و مدینہ کے ہوٹل، عمرہ ویزا اور ٹرانسپورٹ کے ریٹ اور بکنگ کے لیے یہاں میسج کریں۔ ہوٹل کی بکنگ HCN اور 1-2 دن کی آپشن ڈیٹ کے ساتھ ہوتی ہے، ادائیگی ریال یا روپے میں۔\nعبدالقدوس – الشیخ ریزرویشن\n\nAssalam o Alaikum ${n}, welcome to the Al Sheikh Reservation group.\nOur team is in this group. Message here for rates and bookings of Makkah & Madinah hotels, Umrah visa and transport. Hotel bookings come with HCN and a 1–2 day option date; payment in SAR or PKR.\nAbdul Quddus – Al Sheikh Reservation`]);
+  T.push(['Ask for rate details', `${n}، ریٹ کے لیے یہ تفصیل بھیج دیں:\nشہر (مکہ / مدینہ)، ہوٹل کا نام (اگر کوئی خاص ہو)، چیک ان اور چیک آؤٹ کی تاریخ، کمروں کی تعداد اور قسم (ڈبل، ٹرپل، کواڈ)، کھانا چاہیے یا نہیں۔\n\n${n}, for rates please send:\nCity (Makkah / Madinah), hotel name (if a specific one), check-in and check-out dates, number and type of rooms (double, triple, quad), meals or not.`]);
+  T.push(['Follow-up', `السلام علیکم ${n}\nعبدالقدوس، الشیخ ریزرویشن سے۔ کیا آپ کے آنے والے گروپ کے لیے ہوٹل یا ویزا کی ضرورت ہے؟ ریٹ بھیج دوں؟\n\nAssalam o Alaikum ${n}\nAbdul Quddus from Al Sheikh Reservation. Do you need hotels or visa for your coming group? Shall I send rates?`]);
+  return T;
+}
 function waNum(p) { let d = (p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '92' + d.slice(1); return d; }
 
 // ---------- screens ----------
@@ -84,13 +94,13 @@ function goHome() {
 }
 
 function openBiz(b) {
-  CUR = b; FIL = { s: 'all', city: '', group: '', umrah: 0 }; SHOWN = 80; $('q').value = '';
+  CUR = b; FIL = { s: 'todo', city: '', group: '', umrah: 0 }; SHOWN = 80; $('q').value = '';
   show('biz'); $('btitle').textContent = b.name;
   const R = rowsOf(b);
   const cities = [...new Set(R.map(r => r.city).filter(Boolean))].sort();
   const groups = [...new Set(R.map(r => r.group).filter(Boolean))];
-  const chips = [['all', 'All'], ['new', 'Not contacted'], ['c', 'Called'], ['w', 'WhatsApp'], ['open', 'Not OK'], ['ok', 'OK'], ['f', 'Follow-up']];
-  $('fl').innerHTML = chips.map(c => `<button class="chip${c[0] === 'all' ? ' on' : ''}" data-s="${c[0]}">${c[1]}</button>`).join('')
+  const chips = [['todo', 'To do'], ['all', 'All'], ['new', 'Not contacted'], ['c', 'Called'], ['w', 'WhatsApp'], ['open', 'Not OK'], ['ok', 'OK'], ['f', 'Follow-up'], ['ng', 'Interested, no group'], ['g', 'Group made']];
+  $('fl').innerHTML = chips.map(c => `<button class="chip${c[0] === 'todo' ? ' on' : ''}" data-s="${c[0]}">${c[1]}</button>`).join('')
     + (b.builtin === 'travel' ? '<button class="chip" id="fum">Umrah</button>' : '')
     + (cities.length > 1 ? `<select id="fcity"><option value="">All cities</option>${cities.map(c => `<option>${esc(c)}</option>`).join('')}</select>` : '')
     + (groups.length > 1 ? `<select id="fgrp"><option value="">All groups</option>${groups.map(c => `<option>${esc(c)}</option>`).join('')}</select>` : '');
@@ -108,6 +118,9 @@ function filtered() {
     if (FIL.group && r.group !== FIL.group) return false;
     if (FIL.umrah && !r.umrah) return false;
     const f = FIL.s;
+    if (f === 'todo' && s.ok) return false;
+    if (f === 'ng' && !(s.r === 'Interested' && !s.g)) return false;
+    if (f === 'g' && !s.g) return false;
     if (f === 'new' && (s.c || s.w || s.ok)) return false;
     if (f === 'c' && !s.c) return false;
     if (f === 'w' && !s.w) return false;
@@ -131,6 +144,7 @@ function rowHtml([r, i, s]) {
   if (s.w) tags.push(`<span class="tag w">WhatsApp ${fmt(s.w)}</span>`);
   if (s.r) tags.push(`<span class="tag r">${esc(s.r)}</span>`);
   if (s.f && !s.ok) tags.push(`<span class="tag">Follow-up ${esc(s.f.slice(5).split('-').reverse().join('/'))}</span>`);
+  if (s.g) tags.push(`<span class="tag w">Group</span>`);
   if (s.ok) tags.push(`<span class="tag k">OK</span>`);
   return `<div class="row${s.ok ? ' ok' : ''}" data-i="${i}"><div class="n"><b>${r.id ? `<span class="code">${esc(r.id)}</span>` : ''}${esc(r.name)}</b><small>${esc([r.city, r.phone].filter(Boolean).join(' · '))}${s.cm ? ' · ' + esc(s.cm) : ''}</small>${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}</div>
   <button class="act call${s.c ? ' done' : ''}" data-a="c">${I.phone('#93c5fd')}</button><button class="act wa${s.w ? ' done' : ''}" data-a="w">${I.wa('#4ade80')}</button></div>`;
@@ -180,17 +194,29 @@ function openRow(i) {
   <div class="two"><button class="btn soft" id="xc">${I.phone('#93c5fd')}Call</button><button class="btn soft" id="xw">${I.wa('#4ade80')}WhatsApp</button></div>
   <div class="tg${s.c ? ' on' : ''}" id="tc"><div class="box2"></div><div class="t">Called<small>${s.c ? new Date(s.c).toLocaleString() : 'Not yet'}</small></div></div>
   <div class="tg${s.w ? ' on' : ''}" id="tw"><div class="box2"></div><div class="t">WhatsApp sent<small>${s.w ? new Date(s.w).toLocaleString() : 'Not yet'}</small></div></div>
+  <div class="tg${s.g ? ' on' : ''}" id="tgp"><div class="box2"></div><div class="t">WhatsApp group made<small>${s.g ? new Date(s.g).toLocaleString() : 'Not yet'}</small></div></div>
   <span class="lbl">Response</span><div class="resp">${RESP.map(x => `<button class="chip${s.r === x ? ' on' : ''}" data-r="${x}">${x}</button>`).join('')}</div>
   <span class="lbl">Comment / note</span><textarea id="xcm" placeholder="What did they say?">${esc(s.cm || '')}</textarea>
   <span class="lbl">Next follow-up</span><input type="date" class="inp" id="xf" value="${esc(s.f || '')}">
+  <span class="lbl">Ready messages</span>${templates(CUR, r, i).map((t, k) => `<div class="tg" style="display:block"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px">${t[0]}</b><button class="chip" data-cp="${k}">Copy</button><button class="chip" data-sw="${k}">WhatsApp</button></div><div class="sub" style="white-space:pre-line;max-height:90px;overflow:hidden">${esc(t[1])}</div></div>`).join('')}
   <div style="margin-top:16px">${s.ok ? '<button class="btn soft" id="xok">Undo OK</button>' : '<button class="btn green" id="xok">OK — clear</button>'}</div>`);
   $('xc').onclick = () => doAct(i, 'c'); $('xw').onclick = () => doAct(i, 'w');
   $('tc').onclick = () => { mark(i, 'c', s.c ? null : Date.now()); renderRows(); openRow(i); };
+  $('tgp').onclick = () => { mark(i, 'g', s.g ? null : Date.now()); renderRows(); openRow(i); };
+  const TT = templates(CUR, r, i);
+  document.querySelectorAll('[data-cp]').forEach(c => c.onclick = () => A.copy(TT[+c.dataset.cp][1]));
+  document.querySelectorAll('[data-sw]').forEach(c => c.onclick = () => { mark(i, 'w', Date.now()); A.open('https://wa.me/' + waNum(r.phone) + '?text=' + encodeURIComponent(TT[+c.dataset.sw][1])); renderRows(); });
   $('tw').onclick = () => { mark(i, 'w', s.w ? null : Date.now()); renderRows(); openRow(i); };
   document.querySelectorAll('.resp .chip').forEach(c => c.onclick = () => { mark(i, 'r', s.r === c.dataset.r ? null : c.dataset.r); renderRows(); openRow(i); });
   $('xcm').onchange = () => { mark(i, 'cm', $('xcm').value.trim()); renderRows(); };
   $('xf').onchange = () => { mark(i, 'f', $('xf').value); renderRows(); };
-  $('xok').onclick = () => { mark(i, 'cm', $('xcm').value.trim()); mark(i, 'ok', s.ok ? null : Date.now()); closeSheet(); renderRows(); };
+  $('xok').onclick = () => {
+    mark(i, 'cm', $('xcm').value.trim()); const was = s.ok; mark(i, 'ok', was ? null : Date.now()); OPENROW = null; $('dim').classList.add('hide'); renderRows();
+    if (was) return;
+    // Go on to the next agent in the list that is not OK yet.
+    const F = filtered(), S2 = stOf(CUR); const pos = F.findIndex(x => x[1] > i); const nx = (pos >= 0 ? F.slice(pos) : []).concat(F).find(x => !(S2[x[0].id] || {}).ok && x[1] !== i);
+    if (nx) openRow(nx[1]); else A.toast('All done in this list');
+  };
   document.querySelectorAll('#sheet a[data-u]').forEach(a => a.onclick = () => A.open(a.dataset.u));
 }
 
