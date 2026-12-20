@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Video Call</title>
+<title>AQ Plan</title>
 <style>
 :root{--ink:#fff;--mut:#c4b5fd;--mut2:rgba(255,255,255,.62);--glass:rgba(255,255,255,.10);--glass2:rgba(255,255,255,.16);--line:rgba(255,255,255,.12);
---pri:#8b5cf6;--pri2:#d946ef;--acc:#34d399;--dec:#f43f5e;--grad:linear-gradient(135deg,#8b5cf6,#d946ef)}
+--pri:#8b5cf6;--pri2:#d946ef;--acc:#34d399;--wa:#25d366;--dec:#f43f5e;--grad:linear-gradient(135deg,#8b5cf6,#d946ef)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
 html,body{height:100%}
 body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:#1b1240;overflow:hidden}
@@ -14,306 +14,147 @@ body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle 
 .hide{display:none!important}
 svg{display:block;flex:none}
 button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
-input,textarea{font-family:inherit;color:#fff}
+input,textarea,select{font-family:inherit;color:#fff}
+select option{color:#000}
 ::placeholder{color:rgba(255,255,255,.5)}
 .glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.av{border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.av{border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;background:var(--grad)}
+.photo{background-size:cover!important;background-position:center!important;color:transparent!important}
 .ib{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--glass2);border:1px solid var(--line)}
-.ib:active,.row:active,.btn:active{transform:scale(.97)}
-
-/* ---------- screens ---------- */
+.ib:active,.btn:active,.bcard:active,.act:active{transform:scale(.97)}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column}
-.scroll{flex:1;overflow-y:auto;padding:0 14px 96px}
+.scroll{flex:1;overflow-y:auto;padding:0 14px 40px}
 
-/* header */
-.top{padding:18px 18px 10px;display:flex;align-items:center;gap:12px}
-.top .me{width:46px;height:46px;font-size:19px;background:var(--grad);box-shadow:0 6px 18px rgba(217,70,239,.35)}
+.top{padding:16px 16px 10px;display:flex;align-items:center;gap:12px}
+.top .me{width:44px;height:44px;font-size:18px;box-shadow:0 6px 18px rgba(217,70,239,.35)}
 .top .t{flex:1;min-width:0}
-.top small{display:block;font-size:12px;color:var(--mut2)}
-.top h1{font-size:21px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
-.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mut);margin-top:1px}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px rgba(52,211,153,.22)}
-.ptitle{padding:20px 18px 12px;font-size:24px;font-weight:800}
+.top small{display:block;font-size:12px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1{font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
 
-/* update banner */
 .upd{margin:2px 14px 10px;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(139,92,246,.55),rgba(217,70,239,.45));border:1px solid rgba(255,255,255,.22)}
 .upd .t{flex:1;font-size:13px;line-height:1.35}.upd b{display:block;font-size:14px}
 .upd button{background:#fff;color:#5b21b6;font-weight:700;font-size:13px;border-radius:12px;padding:8px 14px}
 
-/* search */
-.search{display:flex;align-items:center;gap:10px;border-radius:16px;padding:0 14px;margin-bottom:12px}
-.search input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:15px;padding:13px 0}
-.dialrow{display:flex;align-items:center;gap:10px;border-radius:16px;padding:10px 12px;margin:-4px 0 12px}
-.dialrow .t{flex:1;font-size:14px}.dialrow small{display:block;color:var(--mut2);font-size:12px}
+.sec{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);margin:14px 6px 8px}
+.bcard{border-radius:22px;padding:16px;margin-bottom:12px;display:flex;align-items:center;gap:14px;transition:transform .1s}
+.bcard .ic{width:50px;height:50px;border-radius:16px;background:var(--grad);display:flex;align-items:center;justify-content:center;flex:none}
+.bcard .t{flex:1;min-width:0}.bcard b{display:block;font-size:17px}
+.bcard small{display:block;font-size:12.5px;color:var(--mut2);margin-top:3px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--acc)}
+.addb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:18px;padding:14px;font-size:15px;font-weight:700;border:1.5px dashed rgba(255,255,255,.35)}
 
-/* list */
-.list{border-radius:22px;padding:4px 12px}
-.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);transition:transform .1s}
+.stats{display:flex;gap:8px;padding:0 14px 10px;overflow-x:auto}
+.stat{flex:1;min-width:64px;border-radius:14px;padding:8px 6px;text-align:center}
+.stat b{display:block;font-size:17px}.stat small{font-size:10.5px;color:var(--mut2)}
+.tools{padding:0 14px 8px}
+.search{display:flex;align-items:center;gap:10px;border-radius:16px;padding:0 14px;margin-bottom:8px}
+.search input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:15px;padding:12px 0}
+.fl{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.fl select{flex:none;background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:8px 8px;font-size:13px;outline:none;max-width:150px}
+.chip{flex:none;padding:7px 12px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap}
+.chip.on{background:#fff;color:#5b21b6}
+
+.list{border-radius:20px;padding:2px 12px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
-.row .av{width:46px;height:46px;font-size:18px;position:relative}
-.on{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:var(--acc);border:2px solid #3b1f7a}
+.row.ok{opacity:.72}
 .row .n{flex:1;min-width:0}
-.row b{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row small{display:block;font-size:12.5px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.row small.miss{color:#fda4af}
-.row .r{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-.row .r time{font-size:11px;color:var(--mut2)}.row .r time.new{color:#f0abfc}
-.badge{min-width:19px;height:19px;border-radius:10px;background:var(--grad);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
-.mini{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--glass2)}
-.empty{text-align:center;padding:34px 16px;color:var(--mut2);font-size:14px;line-height:1.5}
-.empty svg{margin:0 auto 10px}
-.sec{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);margin:16px 6px 8px}
+.row b{display:block;font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .code{font-size:11px;font-weight:700;color:#f0abfc;margin-right:5px}
+.row small{display:block;font-size:12px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.14)}
+.tag.c{background:rgba(96,165,250,.3)}.tag.w{background:rgba(37,211,102,.3)}.tag.k{background:var(--acc);color:#053b2a}.tag.r{background:rgba(240,171,252,.25)}
+.act{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:none;position:relative}
+.act.call{background:rgba(96,165,250,.25)}.act.wa{background:rgba(37,211,102,.25)}
+.act.done:after{content:"";position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23053b2a' stroke-width='4'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/10px no-repeat;border:2px solid #3b1f7a}
+.more{display:block;width:100%;padding:14px;margin-top:10px;border-radius:16px;font-weight:700;background:var(--glass2)}
+.empty{text-align:center;padding:30px 16px;color:var(--mut2);font-size:14px;line-height:1.5}
 
-/* fab + bottom nav */
-.fab{position:fixed;right:18px;bottom:92px;width:56px;height:56px;border-radius:20px;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 26px rgba(217,70,239,.45);z-index:5}
-.nav{position:fixed;left:12px;right:12px;bottom:12px;height:64px;border-radius:22px;display:flex;justify-content:space-around;align-items:center;z-index:6;background:rgba(40,24,90,.55)}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--mut2);padding:6px 14px;border-radius:14px;position:relative}
-.nav button.act{color:#fff}
-.nav button.act:after{content:"";position:absolute;bottom:-6px;width:18px;height:3px;border-radius:2px;background:#f0abfc;box-shadow:0 0 10px #f0abfc}
-.nav .nb{position:absolute;top:0;right:8px;min-width:16px;height:16px;border-radius:8px;background:var(--dec);font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}
-
-/* settings */
-.card{border-radius:22px;padding:6px 14px;margin-bottom:12px}
-.set{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
-.set:last-child{border-bottom:0}
-.set .ic{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--glass2)}
-.set .t{flex:1;min-width:0;font-size:15px}.set small{display:block;color:var(--mut2);font-size:12px;margin-top:2px}
-.prof{display:flex;align-items:center;gap:14px;padding:16px 4px}
-.prof .av{width:62px;height:62px;font-size:26px;background:var(--grad)}
-.prof b{font-size:19px}.prof small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
-.ver{text-align:center;color:var(--mut2);font-size:12px;margin-top:6px}
-
-/* register */
-#reg .scroll{padding-top:40px}
-.logo{width:92px;height:92px;border-radius:30px;margin:0 auto 18px;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:0 16px 36px rgba(217,70,239,.45)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:16px;padding:14px;font-size:15.5px;font-weight:700;background:var(--grad);box-shadow:0 10px 24px rgba(217,70,239,.3)}
+.btn.soft{background:var(--glass2);box-shadow:none}
+.btn.green{background:var(--acc);color:#053b2a;box-shadow:none}
+.btn.red{background:rgba(244,63,94,.25);box-shadow:none}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border-radius:16px;padding:15px;font-size:16px;font-weight:700;background:#fff;color:#1f1f1f;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.logo{width:92px;height:92px;border-radius:30px;margin:0 auto 18px;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:0 16px 36px rgba(217,70,239,.45);font-size:34px;font-weight:900;letter-spacing:-1px}
 .welcome{text-align:center}.welcome h2{font-size:28px;font-weight:800}.welcome p{color:var(--mut);font-size:15px;margin-top:6px;line-height:1.45}
 .form{border-radius:24px;padding:18px;margin-top:26px}
-.lbl{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:4px 2px 7px}
-.field{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1.5px solid var(--line);border-radius:16px;padding:0 14px;margin-bottom:14px}
-.field:focus-within{border-color:#c4b5fd}
-.field input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:17px;padding:14px 0}
-.field input.num{letter-spacing:1.5px}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:16px;padding:15px;font-size:16px;font-weight:700;background:var(--grad);box-shadow:0 10px 24px rgba(217,70,239,.35)}
-.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border-radius:16px;padding:15px;font-size:16px;font-weight:700;background:#fff;color:#1f1f1f;box-shadow:0 10px 24px rgba(0,0,0,.25)}
-.gbtn:active{transform:scale(.97)}
-.or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--mut2);font-size:12px}
-.or:before,.or:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.18)}
-.guestbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:16px;padding:14px;font-size:15px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28)}
-.guestbtn:active{transform:scale(.97)}
-#rerr:empty{display:none}
-#sSwT{font-weight:inherit}
-.rupd{width:100%;text-align:left;margin-top:14px;border-radius:18px}
-.photo{background-size:cover!important;background-position:center!important;color:transparent!important}
-.pset{text-align:center;padding-top:30px}
-.bigav{width:120px;height:120px;font-size:50px;margin:0 auto;background:var(--grad);box-shadow:0 14px 32px rgba(217,70,239,.4);border:3px solid rgba(255,255,255,.85)}
-.chg{display:inline-flex;align-items:center;gap:6px;margin:14px auto 4px;padding:8px 16px;border-radius:20px;background:var(--glass2);border:1px solid var(--line);font-size:13.5px;font-weight:600}
-.vm{display:flex;align-items:center;gap:10px;min-width:190px;padding:2px 0}
-.vp{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex:none}
-.m.them .vp{background:var(--grad)}
-.vbar{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}.vbar i{display:block;height:100%;width:0;background:#fff}
-.vd{font-size:11.5px;opacity:.85;min-width:32px;text-align:right}
-.rec{flex:1;display:flex;align-items:center;gap:10px;border-radius:22px;padding:0 14px;height:46px}
-.rdot{width:10px;height:10px;border-radius:50%;background:#f43f5e;animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}
-.rec span{flex:1;font-size:15px;font-variant-numeric:tabular-nums}
-.btn.soft{background:var(--glass2);box-shadow:none}
-.err{color:#fda4af;font-size:13px;min-height:18px;margin:-6px 2px 8px}
+.err{color:#fda4af;font-size:13px;min-height:18px;margin:8px 2px 0}
 .note{color:var(--mut2);font-size:12.5px;line-height:1.5;text-align:center;margin-top:14px}
 
-/* sheets & dialogs */
-.dim{position:fixed;inset:0;background:rgba(10,4,30,.55);z-index:20;display:flex}
-.sheet{margin-top:auto;width:100%;border-radius:28px 28px 0 0;padding:10px 18px 26px;background:rgba(48,28,104,.92);border:1px solid var(--line);animation:sh .25s ease}
+.dim{position:fixed;inset:0;background:rgba(10,4,30,.6);z-index:20;display:flex}
+.sheet{margin-top:auto;width:100%;max-height:92%;overflow-y:auto;border-radius:28px 28px 0 0;padding:10px 18px 26px;background:rgba(48,28,104,.97);border:1px solid var(--line);animation:sh .22s ease}
 @keyframes sh{from{transform:translateY(100%)}to{transform:none}}
 .grab{width:42px;height:5px;border-radius:5px;background:rgba(255,255,255,.25);margin:2px auto 14px}
-.sheet h3{font-size:19px;text-align:center;margin-bottom:14px}
-.btns{display:flex;gap:10px}
-.box{margin:auto 24px;width:100%;border-radius:26px;padding:24px 20px 20px;text-align:center;background:rgba(48,28,104,.92);border:1px solid var(--line);animation:pop .2s ease}
-@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
-.box .cic{width:74px;height:74px;margin:0 auto 12px;border-radius:50%;background:var(--glass2);display:flex;align-items:center;justify-content:center}
+.sheet h3{font-size:19px;line-height:1.3}
+.sub{color:var(--mut2);font-size:13px;margin-top:4px;line-height:1.5;word-break:break-word}
+.sub a{color:#f0abfc}
+.two{display:flex;gap:10px;margin:14px 0}
+.two .btn{flex:1}
+.lbl{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:14px 2px 7px;text-transform:uppercase;letter-spacing:.5px}
+.tg{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--glass);border:1px solid var(--line);margin-bottom:8px}
+.tg .t{flex:1;font-size:14.5px}.tg small{display:block;color:var(--mut2);font-size:12px}
+.box2{width:24px;height:24px;border-radius:8px;border:2px solid rgba(255,255,255,.5);flex:none}
+.tg.on .box2{background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23053b2a' stroke-width='3.5'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--acc)}
+.resp{display:flex;flex-wrap:wrap;gap:6px}
+textarea,.inp{width:100%;background:rgba(255,255,255,.08);border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:15px;outline:none}
+textarea{min-height:80px;resize:vertical}
+textarea:focus,.inp:focus{border-color:#c4b5fd}
+input[type=date]{color-scheme:dark}
+.menu .mi{display:flex;align-items:center;gap:12px;width:100%;padding:14px 4px;border-bottom:1px solid var(--line);font-size:15px;text-align:left}
+.menu .mi:last-child{border-bottom:0}
+.menu .mi small{display:block;color:var(--mut2);font-size:12px}
+.box{margin:auto 24px;width:100%;border-radius:26px;padding:24px 20px 20px;text-align:center;background:rgba(48,28,104,.95);border:1px solid var(--line)}
 .box h3{font-size:20px}.box p{color:var(--mut);font-size:14.5px;line-height:1.45;margin:8px 0 18px}
-.box .btns button{flex:1;border-radius:24px;padding:13px;font-size:15px;font-weight:700}
-.box .no{border:1.5px solid rgba(255,255,255,.35)}.box .yes{background:var(--grad)}
-
-/* chat */
-#chat{z-index:10;background:#1b1240}
-#chat:before{content:"";position:absolute;inset:0;background:inherit;z-index:-1}
-.chd{display:flex;align-items:center;gap:10px;padding:12px 12px;border-radius:0 0 22px 22px;border-top:0}
-.chd .av{width:40px;height:40px;font-size:16px}
-.chd .nm{flex:1;min-width:0}.chd b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chd small{font-size:11.5px;color:var(--mut)}
-.msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:7px}
-.m{max-width:80%;padding:8px 12px 5px;border-radius:18px;font-size:15px;line-height:1.4;word-wrap:break-word}
-.m.me{align-self:flex-end;background:var(--grad);border-bottom-right-radius:5px}
-.m.them{align-self:flex-start;background:var(--glass2);border:1px solid var(--line);border-bottom-left-radius:5px}
-.m time{display:block;font-size:10px;opacity:.65;text-align:right;margin-top:2px}
-.sys{align-self:center;background:var(--glass);border:1px solid var(--line);color:var(--mut);font-size:12px;border-radius:12px;padding:4px 12px}
-.cin{display:flex;gap:8px;padding:8px 10px 14px;align-items:flex-end}
-.cin .tx{flex:1;border-radius:22px;padding:0 14px;display:flex}
-.cin textarea{flex:1;resize:none;border:0;background:transparent;outline:none;font-size:15px;padding:12px 0;line-height:1.4;max-height:110px}
-.send{width:46px;height:46px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;flex:none}
-
-/* incoming */
-#incoming{z-index:30;align-items:center;padding:70px 24px 30px;background:linear-gradient(160deg,#1b1240,#3b1f7a 55%,#6d28d9)}
-.inlbl{font-size:14px;color:var(--mut)}
-#incoming h2{font-size:30px;font-weight:800;margin-top:6px;text-align:center}
-.ring{position:relative;width:168px;height:168px;margin:auto}
-.ring span{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(240,171,252,.45);animation:rip 2.6s ease-out infinite}
-.ring span:nth-child(2){animation-delay:.85s}.ring span:nth-child(3){animation-delay:1.7s}
-@keyframes rip{from{transform:scale(1);opacity:.9}to{transform:scale(1.8);opacity:0}}
-.ring .av{position:absolute;inset:0;font-size:64px;border:4px solid rgba(255,255,255,.85);box-shadow:0 18px 40px rgba(0,0,0,.35)}
-.swipe{width:100%;display:flex;justify-content:space-around;align-items:flex-end;position:relative}
-.side{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;color:rgba(255,255,255,.85);width:76px}
-.side .c{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--glass2);border:1px solid var(--line)}
-.side .c.red{background:var(--dec);border:0}
-.knobwrap{display:flex;flex-direction:column;align-items:center;gap:10px}
-.arrows{display:flex;flex-direction:column;align-items:center;opacity:.8}
-.arrows svg{animation:up 1.6s ease-in-out infinite}.arrows svg:nth-child(2){animation-delay:.2s}
-@keyframes up{0%{opacity:.2;transform:translateY(6px)}50%{opacity:1}100%{opacity:.2;transform:translateY(-6px)}}
-.knob{width:74px;height:74px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px rgba(52,211,153,.14),0 0 0 22px rgba(52,211,153,.07);touch-action:none;transition:transform .2s}
-.knob.drag{transition:none}
-.hint{margin-top:22px;font-size:12.5px;color:var(--mut2)}
-.qr{position:absolute;left:34px;right:34px;bottom:180px;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;z-index:2;background:rgba(48,28,104,.9);border:1px solid var(--line);animation:pop .2s ease}
-.qr button{border-bottom:1px solid var(--line);font-size:14.5px;text-align:left;padding:14px 18px}
-.qr button:last-child{border-bottom:0}
-.qr button:active{background:var(--glass2)}
+.ver{text-align:center;color:var(--mut2);font-size:12px;margin-top:10px}
 </style>
 </head>
 <body>
 
-<!-- Sign up -->
-<div id="reg" class="screen hide">
+<!-- sign in -->
+<div id="login" class="screen hide">
+  <div class="scroll" style="padding-top:60px">
+    <div class="logo">AQ</div>
+    <div class="welcome"><h2>AQ Plan</h2><p>Your business contacts in one place.<br>Call, WhatsApp, notes and follow-ups.</p></div>
+    <div class="form glass">
+      <button class="gbtn" id="gbtn"><svg width="22" height="22" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continue with Google</span></button>
+      <div class="err" id="lerr"></div>
+    </div>
+    <p class="note">Your lists, ticks and notes stay on this phone.<br>Use Backup in Settings to keep a copy.</p>
+  </div>
+</div>
+
+<!-- businesses -->
+<div id="home" class="screen hide">
+  <div class="top">
+    <div class="av me" id="hav"></div>
+    <div class="t"><small>Assalam o Alaikum</small><h1 id="hname"></h1></div>
+    <button class="ib" id="hset" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="upd hide" id="upd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><div class="t"><b id="updT">New version available</b><span id="updS">Tap Update to install</span></div><button id="updB">Update</button></div>
   <div class="scroll">
-    <div class="welcome">
-      <div class="logo"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg></div>
-      <h2>Welcome</h2>
-      <p>Free video and voice calls<br>with your family and friends</p>
-    </div>
-    <div class="form glass" style="text-align:center">
-      <button class="gbtn" id="gbtn"><svg width="22" height="22" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continue with Google</span></button>
-      <div class="err" id="rerr" style="margin:12px 0 0"></div>
-      <div class="or"><span>or</span></div>
-      <button class="guestbtn" id="guestbtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Continue as guest</span></button>
-      <p class="note">Google: friends call you on your Gmail address.<br>Guest: you get a 9-digit Guest ID to share.</p>
-    </div>
-    <button class="set glass rupd" id="rUpd"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span><span class="t">Update app<small id="rUpdS">Checking…</small></span></button>
+    <div class="sec">My businesses</div>
+    <div id="blist"></div>
+    <button class="addb" id="badd"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add business</button>
   </div>
 </div>
 
-<!-- Profile: name you choose + photo (from Google, can be changed) -->
-<div id="pset" class="screen hide">
-  <div class="scroll pset">
-    <h2 style="font-size:24px;font-weight:800">Your profile</h2>
-    <p class="note" style="margin:6px 0 22px">This is how family and friends will see you</p>
-    <div class="av bigav" id="psav">?</div>
-    <label class="chg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-3H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>Change photo<input id="pfile" type="file" accept="image/*" style="display:none"></label>
-    <div class="form glass" style="text-align:left;margin-top:18px">
-      <label class="lbl">Your name</label>
-      <div class="field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><input id="psname" maxlength="30" placeholder="Type your name"></div>
-      <div class="err" id="pserr"></div>
-      <button class="btn" id="pssave">Continue</button>
-    </div>
+<!-- one business -->
+<div id="biz" class="screen hide">
+  <div class="top">
+    <button class="ib" id="bback" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="t"><h1 id="btitle"></h1><small id="bsub"></small></div>
+    <button class="ib" id="bmenu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
   </div>
+  <div class="stats" id="stats"></div>
+  <div class="tools">
+    <div class="search glass"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Search name, code, city, phone"></div>
+    <div class="fl" id="fl"></div>
+  </div>
+  <div class="scroll"><div class="list glass" id="rows"></div><button class="more hide" id="more">Show more</button></div>
 </div>
 
-<!-- Main -->
-<div id="main" class="screen hide">
-  <!-- Chats tab -->
-  <div id="tChats" class="screen" style="position:absolute">
-    <div class="top">
-      <div class="av me" id="meav">?</div>
-      <div class="t"><small>Assalamu alaikum 👋</small><h1 id="mename"></h1><span class="pill"><span class="dot"></span><span id="menum"></span></span></div>
-      <button class="ib" id="share" aria-label="Invite"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
-    </div>
-    <div class="upd hide" id="upd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><div class="t"><b id="updT">New version available</b><span id="updS">Tap Update to install</span></div><button id="updB">Update</button></div>
-    <div class="scroll">
-      <div class="search glass"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search or type a Gmail"></div>
-      <div class="dialrow glass hide" id="dialrow"><div class="av" style="width:40px;height:40px;background:rgba(255,255,255,.16)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></div><div class="t" id="dialtxt"></div><button class="mini" id="dv"></button><button class="mini" id="da"></button><button class="mini" id="dsave"></button></div>
-      <div class="err" id="derr"></div>
-      <div class="list glass" id="list"></div>
-    </div>
-  </div>
-  <!-- Calls tab -->
-  <div id="tCalls" class="screen hide" style="position:absolute">
-    <div class="ptitle">Calls</div>
-    <div class="scroll"><div class="list glass" id="calls"></div></div>
-  </div>
-  <!-- Settings tab -->
-  <div id="tSet" class="screen hide" style="position:absolute">
-    <div class="ptitle">Settings</div>
-    <div class="scroll">
-      <div class="card glass"><div class="prof"><div class="av" id="pav">?</div><div style="flex:1;min-width:0"><b id="pname"></b><small id="pnum"></small></div><button class="ib" id="edit" aria-label="Edit profile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div></div>
-      <div class="card glass">
-        <button class="set" id="sInvite" style="width:100%;text-align:left"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></span><span class="t">Invite friends<small>Share the download link</small></span></button>
-        <button class="set" id="sUpd" style="width:100%;text-align:left"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span><span class="t">Check for updates<small id="sUpdS">You have the latest version</small></span></button>
-        <button class="set" id="sBat" style="width:100%;text-align:left"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/></svg></span><span class="t">Ring when app is closed<small>Allow running in background</small></span></button>
-        <button class="set" id="sSwitch" style="width:100%;text-align:left"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7"/></svg></span><span class="t"><b id="sSwT">Switch Google account</b><small id="sAcc"></small></span></button>
-      </div>
-      <p class="ver" id="ver"></p>
-    </div>
-  </div>
-
-  <button class="fab" id="fab" aria-label="New contact"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <div class="nav glass">
-    <button class="act" data-tab="tChats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Chats<span class="nb hide" id="nbChats"></span></button>
-    <button data-tab="tCalls"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Calls<span class="nb hide" id="nbCalls"></span></button>
-    <button data-tab="tSet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
-  </div>
-</div>
-
-<!-- New contact sheet -->
-<div id="dlg" class="dim hide">
-  <div class="sheet">
-    <div class="grab"></div>
-    <h3>New contact</h3>
-    <label class="lbl">Name</label>
-    <div class="field"><input id="cname" maxlength="30" placeholder="e.g. Mom"></div>
-    <label class="lbl">Gmail address or Guest ID</label>
-    <div class="field"><input id="cnum" type="email" autocapitalize="off" placeholder="name@gmail.com or 123456789"></div>
-    <div class="err" id="cerr"></div>
-    <div class="btns"><button class="btn soft" id="ccancel">Cancel</button><button class="btn" id="csave">Save</button></div>
-  </div>
-</div>
-
-<!-- Ready to call? -->
-<div id="cfm" class="dim hide">
-  <div class="box">
-    <div class="cic" id="cfmic"></div>
-    <h3>Ready to call?</h3>
-    <p id="cfmtext"></p>
-    <div class="btns"><button class="no" id="cfmno">Not now</button><button class="yes" id="cfmyes">Yes, call</button></div>
-  </div>
-</div>
-
-<!-- Chat -->
-<div id="chat" class="screen hide">
-  <div class="chd glass">
-    <button class="ib" id="chback" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="av" id="chav"></div>
-    <div class="nm"><b id="chname"></b><small id="chnum"></small></div>
-    <button class="ib" id="chv" aria-label="Video call"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg></button>
-    <button class="ib" id="cha" aria-label="Voice call"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></button>
-  </div>
-  <div class="msgs" id="msgs"></div>
-  <div class="cin">
-    <div class="tx glass" id="txbox"><textarea id="mtext" rows="1" placeholder="Type a message"></textarea></div>
-    <div class="rec glass hide" id="rec"><i class="rdot"></i><span id="rtime">0:00</span><button id="rcancel" aria-label="Cancel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
-    <button class="send hide" id="msend" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></button>
-    <button class="send" id="mic" aria-label="Voice message"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
-  </div>
-</div>
-
-<!-- Incoming call -->
-<div id="incoming" class="screen hide">
-  <div class="inlbl" id="intype"></div>
-  <h2 id="inname"></h2>
-  <div class="ring"><span></span><span></span><span></span><div class="av" id="inav">?</div></div>
-  <div class="qr hide" id="qr"><button data-q="Can't talk now, what's up?"></button><button data-q="I'll call you back in a bit"></button><button data-q="In a meeting, text me?"></button><button data-q="Can't pick up, is it urgent?"></button><button data-q="">✏️ Write your own…</button></div>
-  <div class="swipe">
-    <button class="side" id="inmsg"><span class="c"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Message</button>
-    <div class="knobwrap"><div class="arrows"><svg width="18" height="12" viewBox="0 0 24 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7"/></svg><svg width="18" height="12" viewBox="0 0 24 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7"/></svg></div>
-      <div class="knob" id="knob"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M20 15.5c-1.2 0-2.4-.2-3.6-.6-.3-.1-.7 0-1 .2l-2.2 2.2a15 15 0 0 1-6.6-6.6l2.2-2.2c.3-.3.4-.7.2-1A11.4 11.4 0 0 1 8.5 4c0-.6-.4-1-1-1H4c-.6 0-1 .4-1 1 0 9.4 7.6 17 17 17 .6 0 1-.4 1-1v-3.5c0-.6-.4-1-1-1z"/></svg></div></div>
-    <button class="side" id="inno"><span class="c red"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M12 9c-2.4 0-4.6.4-6.6 1.2-.8.3-1.3 1-1.3 1.9v2.3c0 .7.6 1.2 1.3 1.1l2.9-.5c.6-.1 1-.6 1-1.2v-1.6c1.7-.5 3.7-.5 5.4 0v1.6c0 .6.4 1.1 1 1.2l2.9.5c.7.1 1.3-.4 1.3-1.1v-2.3c0-.9-.5-1.6-1.3-1.9C16.6 9.4 14.4 9 12 9z"/></svg></span>Decline</button>
-  </div>
-  <div class="hint">Swipe up to answer</div>
-</div>
+<div id="dim" class="dim hide"><div class="sheet" id="sheet"></div></div>
 
 <script src="app.js"></script>
 </body>
