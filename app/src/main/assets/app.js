@@ -19,6 +19,9 @@ const RESP = ['Interested', 'Not interested', 'Call back', 'No answer', 'Booked'
 const I = {
   phone: c => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>`,
   wa: c => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${c}"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3z"/></svg>`,
+  mail: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
+  web: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`,
+  pin: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>`,
   biz: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>`
 };
 
@@ -202,12 +205,14 @@ function openRow(i) {
   const info = [];
   if (r.city) info.push(esc(r.city));
   if (r.phone) info.push(esc(r.phone) + (r.land ? ' (landline)' : ''));
-  if (r.email) info.push(`<a data-u="mailto:${esc(r.email)}">${esc(r.email)}</a>`);
-  if (r.web) info.push(`<a data-u="${esc(r.web)}">Website</a>`);
-  if (r.map) info.push(`<a data-u="${esc(/^https?:/.test(r.map) ? r.map : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((r.name || '') + ' ' + (r.city || '')) + '&query_place_id=' + encodeURIComponent(r.map))}">Google Maps</a>`);
+  // Email, website and map as small buttons (only the ones this contact has).
+  const links = [];
+  if (r.email) links.push([`mailto:${r.email}`, I.mail, 'Email']);
+  if (r.web) links.push([/^https?:/i.test(r.web) ? r.web : 'https://' + r.web, I.web, 'Website']);
+  if (r.map) links.push([/^https?:/.test(r.map) ? r.map : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((r.name || '') + ' ' + (r.city || '')) + '&query_place_id=' + encodeURIComponent(r.map), I.pin, 'Maps']);
   if (r.rating) info.push('Rating ' + esc(r.rating) + (r.reviews ? ` (${esc(r.reviews)})` : ''));
   if (r.extra) Object.entries(r.extra).forEach(([k, v]) => v && info.push(esc(k) + ': ' + esc(v)));
-  sheet(`<div class="grab"></div><h3>${r.id ? `<span style="color:#f0abfc;font-size:14px">${esc(r.id)}</span> ` : ''}${esc(r.name)}</h3><div class="sub">${info.join(' · ')}</div>
+  sheet(`<div class="grab"></div><h3>${r.id ? `<span style="color:#f0abfc;font-size:14px">${esc(r.id)}</span> ` : ''}${esc(r.name)}</h3><div class="sub">${info.join(' · ')}</div>${links.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${links.map(l => `<a class="chip" data-u="${esc(l[0])}" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none">${l[1]}${l[2]}</a>`).join('')}</div>` : ''}
   <div class="two"><button class="btn soft" id="xc">${I.phone('#93c5fd')}Call</button><button class="btn soft" id="xw">${I.wa('#4ade80')}WhatsApp</button></div>
   <div class="tg${s.c ? ' on' : ''}" id="tc"><div class="box2"></div><div class="t">Called<small>${s.c ? new Date(s.c).toLocaleString() : 'Not yet'}</small></div></div>
   <div class="tg${s.w ? ' on' : ''}" id="tw"><div class="box2"></div><div class="t">WhatsApp sent<small>${s.w ? new Date(s.w).toLocaleString() : 'Not yet'}</small></div></div>
@@ -241,7 +246,15 @@ function openRow(i) {
 }
 
 // ---------- sheets ----------
-function sheet(html) { $('sheet').innerHTML = html; $('dim').classList.remove('hide'); }
+function sheet(html) {
+  $('sheet').innerHTML = html.replace('<div class="grab"></div>', '<div id="grabz" style="padding:12px 0 6px;margin:-12px 0 0"><div class="grab"></div></div>');
+  $('dim').classList.remove('hide');
+  // The bar at the top closes the sheet: tap it, or pull it down.
+  const g = $('grabz'); if (!g) return; let y0 = null;
+  g.onclick = () => closeSheet();
+  g.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+  g.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 40) closeSheet(); y0 = null; });
+}
 function closeSheet() {
   if ($('xcm') && OPENROW !== null) { mark(OPENROW, 'cm', $('xcm').value.trim()); if (CUR) renderRows(); }
   OPENROW = null; $('dim').classList.add('hide');
