@@ -187,7 +187,7 @@ function openRow(i) {
   if (r.phone) info.push(esc(r.phone) + (r.land ? ' (landline)' : ''));
   if (r.email) info.push(`<a data-u="mailto:${esc(r.email)}">${esc(r.email)}</a>`);
   if (r.web) info.push(`<a data-u="${esc(r.web)}">Website</a>`);
-  if (r.map) info.push(`<a data-u="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((r.name || '') + ' ' + (r.city || ''))}&query_place_id=${encodeURIComponent(r.map)}">Google Maps</a>`);
+  if (r.map) info.push(`<a data-u="${esc(/^https?:/.test(r.map) ? r.map : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((r.name || '') + ' ' + (r.city || '')) + '&query_place_id=' + encodeURIComponent(r.map))}">Google Maps</a>`);
   if (r.rating) info.push('Rating ' + esc(r.rating) + (r.reviews ? ` (${esc(r.reviews)})` : ''));
   if (r.extra) Object.entries(r.extra).forEach(([k, v]) => v && info.push(esc(k) + ': ' + esc(v)));
   sheet(`<div class="grab"></div><h3>${r.id ? `<span style="color:#f0abfc;font-size:14px">${esc(r.id)}</span> ` : ''}${esc(r.name)}</h3><div class="sub">${info.join(' · ')}</div>
