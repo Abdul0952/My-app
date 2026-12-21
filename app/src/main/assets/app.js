@@ -84,7 +84,7 @@ function allowed() { const p = prof(); return p.account === 'google' && (A.allow
 
 function goHome() {
   CUR = null; show('home'); const p = prof();
-  $('hname').textContent = p.name || 'AQ Plan'; setAv($('hav'), p.name, p.photo);
+  $('hname').textContent = p.name || 'B2B'; setAv($('hav'), p.name, p.photo);
   $('blist').innerHTML = BIZ.map((b, i) => {
     const R = rowsOf(b), S = stOf(b); const ok = Object.values(S).filter(s => s.ok).length, act = Object.values(S).filter(s => s.c || s.w).length;
     const pc = R.length ? Math.round(ok * 100 / R.length) : 0;
@@ -187,7 +187,7 @@ function openRow(i) {
   if (r.phone) info.push(esc(r.phone) + (r.land ? ' (landline)' : ''));
   if (r.email) info.push(`<a data-u="mailto:${esc(r.email)}">${esc(r.email)}</a>`);
   if (r.web) info.push(`<a data-u="${esc(r.web)}">Website</a>`);
-  if (r.map) info.push(`<a data-u="https://www.google.com/maps/place/?q=place_id:${esc(r.map)}">Google Maps</a>`);
+  if (r.map) info.push(`<a data-u="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((r.name || '') + ' ' + (r.city || ''))}&query_place_id=${encodeURIComponent(r.map)}">Google Maps</a>`);
   if (r.rating) info.push('Rating ' + esc(r.rating) + (r.reviews ? ` (${esc(r.reviews)})` : ''));
   if (r.extra) Object.entries(r.extra).forEach(([k, v]) => v && info.push(esc(k) + ': ' + esc(v)));
   sheet(`<div class="grab"></div><h3>${r.id ? `<span style="color:#f0abfc;font-size:14px">${esc(r.id)}</span> ` : ''}${esc(r.name)}</h3><div class="sub">${info.join(' · ')}</div>
@@ -340,7 +340,7 @@ $('gbtn').onclick = () => { $('lerr').textContent = ''; $('gbtn').querySelector(
 window.onGoogle = function (o) {
   $('gbtn').querySelector('span').textContent = 'Continue with Google';
   if (o && o.ok) {
-    if (!allowed()) { A.signOut(); $('lerr').textContent = 'This account (' + (o.email || '') + ') is not allowed to use AQ Plan.'; return; }
+    if (!allowed()) { A.signOut(); $('lerr').textContent = 'This account (' + (o.email || '') + ') is not allowed to use B2B.'; return; }
     goHome(); return;
   }
   if (o && o.error) $('lerr').textContent = 'Sign-in did not work: ' + o.error;
@@ -364,7 +364,7 @@ function forceUpdate(v) {
     document.body.appendChild(f);
     $('fuB').onclick = () => { $('fuS').textContent = 'Starting download…'; doUpdate(); };
   }
-  $('fuT').textContent = `A new version of AQ Plan (v${v}) is ready. Please update to keep using the app.`;
+  $('fuT').textContent = `A new version of B2B (v${v}) is ready. Please update to keep using the app.`;
   f.classList.remove('hide');
 }
 function doUpdate() { if (UPD && UPD.url) A.installUpdate(UPD.url); else A.checkUpdate(); }
