@@ -60,14 +60,31 @@ function message(b, r, i) {
   const x = BODY[i % 5];
   return `السلام علیکم ${n}\nمیں عبدالقدوس، مدینہ منورہ سے، الشیخ ریزرویشن کی طرف سے۔\n${x[0]}\n\nAssalam o Alaikum ${n}\nI am Abdul Quddus from Madinah, Al Sheikh Reservation.\n${x[1]}`;
 }
+// Ready messages for travel agents, each in Urdu, Roman Urdu and English. {n} = agency name.
+const MSG_LANGS = [['ur', 'اردو'], ['ro', 'Roman'], ['en', 'English']];
+const READY = [
+  ['Group invite', {
+    ur: `آپ کی آسانی کے لیے میں الشیخ ریزرویشن کی ٹیم کے ساتھ {n} کا ایک الگ واٹس ایپ گروپ بنا دیتا ہوں۔ ہوٹل، ویزا یا ٹرانسپورٹ کا جو بھی ریٹ یا تفصیل چاہیے، ہماری ٹیم وہیں فوراً بتا دے گی۔ گروپ بنا دوں؟`,
+    ro: `Aap ki aasani ke liye main Al Sheikh Reservation ki team ke saath {n} ka ek alag WhatsApp group bana deta hoon. Hotel, visa ya transport ka jo bhi rate ya tafseel chahiye, hamari team wahin foran bata degi. Group bana doon?`,
+    en: `JazakAllah! Shall I create a WhatsApp group for {n} with the Al Sheikh Reservation team? Our team will share all rates and details for hotels, visa and transport there.`
+  }],
+  ['Ask for rate details', {
+    ur: `جی ضرور، میں آپ کو بہترین ریٹ سینڈ کرتا ہوں۔ بس یہ تفصیل بھیج دیں:\n\n1. مکہ، مدینہ یا دونوں؟\n2. چیک اِن اور چیک آؤٹ کی تاریخیں\n3. کتنے کمرے، اور کس قسم کے (ڈبل، ٹرپل یا کواڈ)؟\n4. کوئی خاص ہوٹل چاہیے تو اس کا نام بتا دیں۔ ورنہ بتائیں کہ حرم کے قریب چاہیے یا بجٹ ہوٹل\n5. کیا عمرہ ویزا یا ٹرانسپورٹ بھی چاہیے؟`,
+    ro: `Ji zaroor, main aap ko best rate send krta hoon. Bas ye details bhej dein:\n\n1. Makkah, Madinah ya dono?\n2. Check-in aur check-out ki dates\n3. Kitne rooms, aur kis type ke (double, triple ya quad)?\n4. Koi specific hotel chahiye to us ka naam bata dein. Warna batayein Haram ke qareeb chahiye ya budget hotel\n5. Kya Umrah visa ya transport bhi chahiye?`,
+    en: `Sure, I will get you the best rate. Please share:\n\n1. Makkah, Madinah or both?\n2. Check-in and check-out dates\n3. Number of rooms and type (double, triple or quad)\n4. If you need a specific hotel, please share its name. Otherwise, let me know if you prefer near the Haram or a budget hotel\n5. Do you also need Umrah visa or transport?`
+  }],
+  ['About Al Sheikh Reservation', {
+    ur: `السلام علیکم ورحمۃ اللہ وبرکاتہ\nمحترم {n}،\n\nالشیخ ریزرویشن کا تعارف:\nہم ایک B2B کمپنی ہیں جو پاکستان کے عمرہ اور ٹریول ایجنٹوں کو سعودی عرب کی سروسز دیتی ہے، ہمارے دفاتر مدینہ اور کراچی میں ہیں۔ ہم صرف ایجنٹوں کے ساتھ کام کرتے ہیں اور آپ کے مسافروں سے کبھی رابطہ نہیں کرتے۔\n\nہماری سروسز:\n🏨 مکہ اور مدینہ کے ہوٹل، حرم کے قریب سے لے کر بجٹ تک\n🛂 ہمارے مجاز پارٹنر کے ذریعے عمرہ ویزا\n🚐 ٹرانسپورٹ (اسٹاریا، ہائی ایس، بسیں): ایئرپورٹ، مکہ–مدینہ، زیارات\n\nبکنگ کا طریقہ:\n✅ ہر بکنگ کے ساتھ HCN (ہوٹل کنفرمیشن نمبر)، جس کی ہوٹل سے تصدیق کی جا سکتی ہے\n✅ مسافروں سے کنفرم کرنے کے لیے 1–2 دن کی آپشن ڈیٹ\n✅ آپشن ڈیٹ کے اندر 500–1,000 ریال ڈپازٹ، باقی رقم چیک اِن سے 2 دن پہلے\n✅ ادائیگی ریال یا پاکستانی روپے میں\n✅ مدینہ میں ہماری ٹیم قیام کے دوران آپ کے مسافروں کی مدد کرتی ہے\n\nآپ کا اگلا گروپ کب جا رہا ہے؟ تاریخیں اور کمروں کی تفصیل بھیج دیں، میں ریٹ بھیج دیتا ہوں۔\n\nعبدالقدوس\nبزنس ڈویلپمنٹ مینیجر – پاکستان\nالشیخ ریزرویشن`,
+    ro: `Assalam o Alaikum wa Rahmatullahi wa Barakatuh\nMohtaram {n},\n\nAl Sheikh Reservation ka taaruf:\nHum ek B2B company hain jo Pakistan ke Umrah aur travel agents ko Saudi services deti hai, hamare offices Madinah aur Karachi mein hain. Hum sirf agents ke saath kaam karte hain aur aap ke passengers se kabhi rabta nahin karte.\n\nHamari services:\n🏨 Makkah aur Madinah ke hotels, Haram ke qareeb se le kar budget tak\n🛂 Hamare authorized partner ke zariye Umrah visa\n🚐 Transport (Staria, Hiace, buses): airport, Makkah–Madinah, ziyarat\n\nBooking ka tareeqa:\n✅ Har booking ke saath HCN (Hotel Confirmation Number), jis ki hotel se tasdeeq ki ja sakti hai\n✅ Passengers se confirm karne ke liye 1–2 din ki option date\n✅ Option date ke andar SAR 500–1,000 deposit, baqi raqam check-in se 2 din pehle\n✅ Payment SAR ya PKR mein\n✅ Madinah mein hamari team qayam ke dauran aap ke passengers ki madad karti hai\n\nAap ka agla group kab ja raha hai? Dates aur rooms ki tafseel bhej dein, main rates bhej deta hoon.\n\nAbdul Quddus\nBusiness Development Manager – Pakistan\nAl Sheikh Reservation`,
+    en: `السلام عليكم ورحمة الله وبركاته\nDear {n},\n\nAbout Al Sheikh Reservation:\nWe are a B2B company providing Saudi services to Umrah and travel agents in Pakistan, with offices in Madinah and Karachi. We work only with agents and never contact your passengers.\n\nOur services:\n🏨 Makkah & Madinah hotels, from near the Haram to budget\n🛂 Umrah visa through our authorized partner\n🚐 Transport (Staria, Hiace, buses): airport, Makkah–Madinah, ziyarat\n\nHow booking works:\n✅ HCN (Hotel Confirmation Number) with every booking, verifiable with the hotel\n✅ Option date of 1–2 days to confirm with your passengers\n✅ Deposit of SAR 500–1,000 within the option date; balance 2 days before check-in\n✅ Pay in SAR or PKR\n✅ Our Madinah team supports your passengers during their stay\n\nWhen is your next group? Send the dates and rooms, and I will share the rates.\n\nAbdul Quddus\nBusiness Development Manager – Pakistan\nAl Sheikh Reservation`
+  }]
+];
 function templates(b, r, i) {
   const n = r.short || r.name || '';
   const T = [['First message', message(b, r, i)]];
   if (b.builtin !== 'travel') return T;
-  T.push(['Group invite', `السلام علیکم ${n}\nمیں آپ کے لیے ہماری ٹیم کے ساتھ ایک واٹس ایپ گروپ بنا رہا ہوں۔ جب ایڈ کروں تو آپ کا جو بھی سوال یا کنسرن ہو، وہاں پوچھ لیجیے گا۔\nعبدالقدوس – الشیخ ریزرویشن\n\nAssalam o Alaikum ${n}\nI am making a WhatsApp group for you with our team. When I add you, please ask any questions or concerns you have there.\nAbdul Quddus – Al Sheikh Reservation`]);
-  T.push(['Welcome (in group)', `السلام علیکم ${n}، الشیخ ریزرویشن کے گروپ میں خوش آمدید۔\nاس گروپ میں ہماری ٹیم موجود ہے۔ مکہ و مدینہ کے ہوٹل، عمرہ ویزا اور ٹرانسپورٹ کے ریٹ اور بکنگ کے لیے یہاں میسج کریں۔ ہوٹل کی بکنگ HCN اور 1-2 دن کی آپشن ڈیٹ کے ساتھ ہوتی ہے، ادائیگی ریال یا روپے میں۔\nعبدالقدوس – الشیخ ریزرویشن\n\nAssalam o Alaikum ${n}, welcome to the Al Sheikh Reservation group.\nOur team is in this group. Message here for rates and bookings of Makkah & Madinah hotels, Umrah visa and transport. Hotel bookings come with HCN and a 1–2 day option date; payment in SAR or PKR.\nAbdul Quddus – Al Sheikh Reservation`]);
-  T.push(['Ask for rate details', `${n}، ریٹ کے لیے یہ تفصیل بھیج دیں:\nشہر (مکہ / مدینہ)، ہوٹل کا نام (اگر کوئی خاص ہو)، چیک ان اور چیک آؤٹ کی تاریخ، کمروں کی تعداد اور قسم (ڈبل، ٹرپل، کواڈ)، کھانا چاہیے یا نہیں۔\n\n${n}, for rates please send:\nCity (Makkah / Madinah), hotel name (if a specific one), check-in and check-out dates, number and type of rooms (double, triple, quad), meals or not.`]);
-  T.push(['Follow-up', `السلام علیکم ${n}\nعبدالقدوس، الشیخ ریزرویشن سے۔ کیا آپ کے آنے والے گروپ کے لیے ہوٹل یا ویزا کی ضرورت ہے؟ ریٹ بھیج دوں؟\n\nAssalam o Alaikum ${n}\nAbdul Quddus from Al Sheikh Reservation. Do you need hotels or visa for your coming group? Shall I send rates?`]);
+  const L = store.get('mlang', 'ur');
+  READY.forEach(m => T.push([m[0], (m[1][L] || m[1].ur).split('{n}').join(n)]));
   return T;
 }
 function waNum(p) { let d = (p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '92' + d.slice(1); return d; }
@@ -198,13 +215,16 @@ function openRow(i) {
   <span class="lbl">Response</span><div class="resp">${RESP.map(x => `<button class="chip${s.r === x ? ' on' : ''}" data-r="${x}">${x}</button>`).join('')}</div>
   <span class="lbl">Comment / note</span><textarea id="xcm" placeholder="What did they say?">${esc(s.cm || '')}</textarea>
   <span class="lbl">Next follow-up</span><input type="date" class="inp" id="xf" value="${esc(s.f || '')}">
-  <span class="lbl">Ready messages</span>${templates(CUR, r, i).map((t, k) => `<div class="tg" style="display:block"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px">${t[0]}</b><button class="chip" data-cp="${k}">Copy</button><button class="chip" data-sw="${k}">WhatsApp</button></div><div class="sub" style="white-space:pre-line;max-height:90px;overflow:hidden">${esc(t[1])}</div></div>`).join('')}
+  <span class="lbl">Ready messages</span>${CUR.builtin === 'travel' ? `<div class="resp">${MSG_LANGS.map(x => `<button class="chip${store.get('mlang', 'ur') === x[0] ? ' on' : ''}" data-ml="${x[0]}">${x[1]}</button>`).join('')}</div>` : ''}${templates(CUR, r, i).map((t, k) => `<div class="tg" style="display:block"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1;font-size:14px">${t[0]}</b><button class="chip" data-full="${k}">Full</button><button class="chip" data-cp="${k}">Copy</button><button class="chip" data-sw="${k}">WhatsApp</button></div><div class="sub" id="msg${k}" data-full="${k}" style="white-space:pre-line;max-height:90px;overflow:hidden">${esc(t[1])}</div></div>`).join('')}
   <div style="margin-top:16px">${s.ok ? '<button class="btn soft" id="xok">Undo OK</button>' : '<button class="btn green" id="xok">OK — clear</button>'}</div>`);
   $('xc').onclick = () => doAct(i, 'c'); $('xw').onclick = () => doAct(i, 'w');
   $('tc').onclick = () => { mark(i, 'c', s.c ? null : Date.now()); renderRows(); openRow(i); };
   $('tgp').onclick = () => { mark(i, 'g', s.g ? null : Date.now()); renderRows(); openRow(i); };
   const TT = templates(CUR, r, i);
   document.querySelectorAll('[data-cp]').forEach(c => c.onclick = () => A.copy(TT[+c.dataset.cp][1]));
+  // Full: show or hide the whole message. Language chips switch all ready messages.
+  document.querySelectorAll('[data-full]').forEach(c => c.onclick = () => { const m = $('msg' + c.dataset.full), open = m.style.maxHeight === 'none'; m.style.maxHeight = open ? '90px' : 'none'; const b = document.querySelector('button[data-full="' + c.dataset.full + '"]'); if (b) b.textContent = open ? 'Full' : 'Less'; });
+  document.querySelectorAll('[data-ml]').forEach(c => c.onclick = () => { mark(i, 'cm', $('xcm').value.trim()); store.set('mlang', c.dataset.ml); openRow(i); });
   document.querySelectorAll('[data-sw]').forEach(c => c.onclick = () => { mark(i, 'w', Date.now()); A.open('https://wa.me/' + waNum(r.phone) + '?text=' + encodeURIComponent(TT[+c.dataset.sw][1])); renderRows(); });
   $('tw').onclick = () => { mark(i, 'w', s.w ? null : Date.now()); renderRows(); openRow(i); };
   document.querySelectorAll('.resp .chip').forEach(c => c.onclick = () => { mark(i, 'r', s.r === c.dataset.r ? null : c.dataset.r); renderRows(); openRow(i); });
