@@ -128,7 +128,7 @@ public class MainActivity extends Activity {
     private void showError(final String r) {
         try {
             new android.app.AlertDialog.Builder(this)
-                    .setTitle("AQ Plan closed because of an error")
+                    .setTitle("B2B closed because of an error")
                     .setMessage("Please take a screenshot of this and send it so it can be fixed:\n\n" + r)
                     .setPositiveButton("Copy", (d, w) -> {
                         getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("error", r));
@@ -359,7 +359,7 @@ public class MainActivity extends Activity {
             GoogleIdTokenCredential g = GoogleIdTokenCredential.Companion.createFrom(c.getData());
             String email = g.getId().trim().toLowerCase();
             if (!isAllowed(email)) {
-                googleResult(null, "This Google account is not allowed to use AQ Plan.");
+                googleResult(null, "This Google account is not allowed to use B2B.");
                 return;
             }
             String name = g.getDisplayName() != null ? g.getDisplayName() : email.substring(0, email.indexOf('@'));
@@ -492,7 +492,7 @@ public class MainActivity extends Activity {
         if (downloadId < 0) return;
         if (!getPackageManager().canRequestPackageInstalls()) {
             installPending = true;
-            Toast.makeText(this, "Allow \"Install unknown apps\" for AQ Plan, then come back", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Allow \"Install unknown apps\" for B2B, then come back", Toast.LENGTH_LONG).show();
             startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
             return;
         }
