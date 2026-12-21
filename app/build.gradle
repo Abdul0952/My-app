@@ -2,9 +2,15 @@ plugins { id 'com.android.application' }
 
 def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
 
+// App icon: kept as base64 text (the GitHub connector can only send text) and written as a PNG at build time
+def iconRes = new File(buildDir, "genicon")
+new File(iconRes, "drawable-nodpi").mkdirs()
+new File(iconRes, "drawable-nodpi/ic_b2b.png").bytes = java.util.Base64.getDecoder().decode(file("icon/ic_b2b.b64").text.replaceAll("\\s", ""))
+
 android {
     namespace 'com.abdul.videocall'
     compileSdk 34
+    sourceSets { main { res.srcDirs += [iconRes] } }
     defaultConfig {
         applicationId "com.abdul.videocall"
         minSdk 26
