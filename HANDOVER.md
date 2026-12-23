@@ -31,8 +31,8 @@ Give this whole file to any new Claude chat and say: "Read this, open my GitHub 
   JS bridge "Android": profile, setName, googleSignIn, signOut, allowed, version, checkUpdate, installUpdate, asset(path), open(url), saveFile(name,text,mime), pickFile() -> window.onFile(name,text), share, copy, toast.
 - app/src/main/assets/index.html — screens + "Royal Glass" purple CSS.
 - app/src/main/assets/app.js — all logic.
-- app/src/main/assets/data/travel1-5.tsv — travel agents. Columns: id (B01-01 … groups of 20), n name, s short name, c city, p phone (+92…), e email, t (L = landline), u (1 = Umrah), w website, rt rating, rv reviews, m Google place_id or a full Google Maps URL.
-  travel1-4: 1,971 agents (B01–B99). travel5: 115 Punjab agents — Chiniot, Jhang, Shorkot (B100–B105).
+- app/src/main/assets/data/travel1-11.tsv — travel agents (app.js loads travel1 … travel40, stops at the first missing file; keep each file under 60 KB so the connector can push it). Columns: id (B01-01 … groups of 20), n name, s short name, c city, p phone (+92…), e email, t (L = landline), u (1 = Umrah), w website, rt rating, rv reviews, m Google place_id or a full Google Maps URL.
+  travel1-4: 1,971 agents (B01–B99). travel5: 115 Punjab agents — Chiniot, Jhang, Shorkot (B100–B105). travel6-11: 2,830 more Punjab agents from Google Maps (B106-01 – B247-10), added 23 Dec 2026; city = nearest town to the Google location (includes some Multan/Faisalabad/Lahore etc.). Still to scrape in Punjab: Sarai Alamgir, Pind Dadan Khan, Chakwal, Talagang, Attock, Taxila, Gujar Khan, Pindi Gheb, Nankana Sahib, Shahkot, Muridke, Ferozewala, Pattoki, Chunian, Kot Radha Kishan, Depalpur, Rajanpur, Jampur, Taunsa; then Sindh. Next code: B247-11.
 - Source sheets in his Google Drive folder "Pakistan Travel Agents - Hotel Business" (e.g. "Pakistan Travel Agents by City", "Travel Agents - Punjab - Chiniot, Jhang, Shorkot (B100-B105)").
 
 ## Features now
