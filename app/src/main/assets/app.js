@@ -36,7 +36,7 @@ function rowsOf(b) {
   if (CACHE[b.id]) return CACHE[b.id];
   let R = [];
   if (b.builtin === 'travel') {
-    for (let i = 1; i <= 9; i++) {
+    for (let i = 1; i <= 40; i++) {
       const t = A.asset('data/travel' + i + '.tsv'); if (!t) break;
       const L = t.split('\n'); const H = i === 1 ? L.shift().split('\t') : null;
       if (H) rowsOf.H = H;
